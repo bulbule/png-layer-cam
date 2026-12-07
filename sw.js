@@ -1,5 +1,5 @@
 // Cache aplikasi supaya kebuka instan & tetap jalan walau sinyal jelek
-const CACHE = 'malika-cam-v3';
+const CACHE = 'malika-cam-v4';
 const FONT_CACHE = 'malika-fonts-v1';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
