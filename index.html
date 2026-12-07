@@ -10,8 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Malika Cam">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="preload" as="image" href="templates/malika-open.webp">
 <style>
   :root{
@@ -36,16 +38,16 @@
     backdrop-filter:blur(16px) saturate(170%);-webkit-backdrop-filter:blur(16px) saturate(170%);box-shadow:var(--shadow)}
 
   /* top bar */
-  .top{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+  .top{height:50px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
   .brand{font-weight:800;font-size:16px;letter-spacing:.2px;color:var(--txt)}
   .brand small{display:block;font-weight:600;font-size:11px;color:var(--acc);letter-spacing:.3px}
   .tools{display:flex;gap:8px}
-  .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;position:relative;color:var(--txt)}
+  .ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;position:relative;color:var(--txt)}
   .ic.on{background:var(--acc);color:#fff;border-color:rgba(255,255,255,.4)}
   .ic .badge{position:absolute;right:-3px;top:-3px;font-size:9px;font-weight:800;background:#fff;color:var(--acc);border-radius:8px;padding:1px 4px;box-shadow:var(--shadow)}
 
   /* stage */
-  .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 12px}
+  .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 6px}
   .frame{position:relative;height:100%;max-width:100%;aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:#cfd6e2;touch-action:none;
     box-shadow:0 12px 34px rgba(20,33,61,.18),0 0 0 1px rgba(255,255,255,.7)}
   .frame canvas,.frame video.result{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -64,8 +66,8 @@
   .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7;transition:opacity .25s}
 
   /* bottom */
-  .bottom{flex:none;padding:12px 0 calc(10px + var(--sab));position:relative}
-  .pills{display:flex;gap:8px;overflow-x:auto;padding:2px 14px 12px;scrollbar-width:none}
+  .bottom{flex:none;padding:6px 0 calc(6px + var(--sab));position:relative}
+  .pills{display:flex;gap:8px;overflow-x:auto;padding:2px 14px 8px;scrollbar-width:none}
   .pills::-webkit-scrollbar{display:none}
   .pill{flex:none;height:36px;padding:0 15px;border-radius:18px;font-size:13px;font-weight:700;color:var(--mut);white-space:nowrap;display:flex;align-items:center;gap:6px}
   .pill.on{background:var(--acc);color:#fff;border-color:rgba(255,255,255,.4)}
@@ -75,7 +77,12 @@
   .modes{display:flex;justify-content:center;gap:26px;height:28px;align-items:center}
   .mode{font-size:13px;font-weight:800;letter-spacing:1.2px;color:var(--mut)}
   .mode.on{color:var(--acc)}
-  .row{display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0;height:92px}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:2px 34px 0;height:84px}
+  .seclabel{padding:4px 18px 6px;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--acc);display:flex;align-items:center;gap:6px}
+  .seclabel:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--acc)}
+  .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);z-index:6;padding:12px 18px;border-radius:18px;font-size:14px;font-weight:700;color:#fff;background:rgba(20,33,61,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.35);opacity:0;transition:all .3s;pointer-events:none;text-align:center;white-space:nowrap}
+  .hint.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .hint .ico{font-size:26px;display:block;margin-bottom:4px}
   .side{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:var(--txt)}
   .side.sq{border-radius:16px}
   .shutter{width:80px;height:80px;border-radius:50%;display:grid;place-items:center;
@@ -87,7 +94,7 @@
   .review{display:none}
   .btn{height:52px;padding:0 20px;border-radius:26px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px;color:var(--txt)}
   .btn.primary{background:linear-gradient(145deg,var(--acc2),var(--acc));color:#fff;border-color:rgba(255,255,255,.4);box-shadow:0 8px 22px rgba(43,89,209,.32)}
-  .review.row{padding:6px 16px 0;gap:10px}
+  .review.row{padding:2px 16px 0;gap:10px;height:112px}
   .review .btn{flex:1;justify-content:center}
 
   /* edit sheet */
@@ -126,6 +133,38 @@
   .txtbar button{white-space:nowrap;height:34px;padding:0 14px;border-radius:17px;font-size:13px;font-weight:800;color:var(--txt);background:rgba(255,255,255,.75)}
   .txtbar .danger{color:#d92d20}
 
+
+  /* tutorial */
+  .tut{position:fixed;inset:0;z-index:60;display:none}
+  .tut.open{display:block}
+  .tut .shade{position:absolute;inset:0;background:rgba(14,24,52,.62);transition:opacity .3s}
+  .tut .hole{position:absolute;border-radius:18px;box-shadow:0 0 0 9999px rgba(14,24,52,.62);transition:all .35s cubic-bezier(.3,.8,.3,1);pointer-events:none}
+  .tut .hole:after{content:'';position:absolute;inset:-6px;border-radius:inherit;border:2.5px solid #fff;animation:pulse 1.4s infinite}
+  @keyframes pulse{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}
+  .tut.nohole .hole{display:none}
+  .tut:not(.nohole) .shade{opacity:0}
+  .tcard{position:absolute;left:16px;right:16px;max-width:380px;margin:0 auto;padding:16px 16px 12px;border-radius:22px;color:var(--txt);
+    background:rgba(255,255,255,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid #fff;box-shadow:0 18px 50px rgba(14,24,52,.35);transition:top .35s,bottom .35s}
+  .tcard .arrow{position:absolute;width:16px;height:16px;background:inherit;transform:rotate(45deg);border-radius:3px}
+  .tcard h3{font-size:17px;font-weight:800;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+  .tcard p{font-size:13.5px;line-height:1.5;color:rgba(20,33,61,.78)}
+  .tcard p b{color:var(--acc)}
+  .tcard ol{margin:8px 0 0 18px;font-size:13.5px;line-height:1.6;color:rgba(20,33,61,.85)}
+  .tcard .seg{display:flex;gap:4px;background:rgba(43,89,209,.08);padding:3px;border-radius:12px;margin:10px 0 2px}
+  .tcard .seg button{flex:1;padding:7px;border-radius:9px;font-size:13px;font-weight:800;color:var(--mut)}
+  .tcard .seg button.on{background:#fff;color:var(--acc);box-shadow:var(--shadow)}
+  .tfoot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap;row-gap:10px}
+  .tfoot .dots{order:-1;width:100%;justify-content:center}
+  .tfoot>div:last-child{display:flex;align-items:center;white-space:nowrap}
+  .dots{display:flex;gap:4px}.dots i{width:5px;height:6px;border-radius:3px;background:rgba(43,89,209,.2);transition:all .3s}.dots i.on{width:18px;background:var(--acc)}
+  .tfoot .skip{font-size:13px;font-weight:700;color:var(--mut);padding:8px 4px}
+  .tfoot .next{height:40px;padding:0 20px;border-radius:20px;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(145deg,var(--acc2),var(--acc));box-shadow:0 6px 16px rgba(43,89,209,.35)}
+  .tfoot .back{font-size:13px;font-weight:700;color:var(--acc);padding:8px 10px}
+  .pointer{position:fixed;z-index:61;font-size:38px;display:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35));animation:bob 1s ease-in-out infinite;pointer-events:none}
+  .pointer.up{animation-name:bobup}
+  @keyframes bob{50%{transform:translateY(10px)}} @keyframes bobup{50%{transform:translateY(-10px)}}
+  .install-now{margin-top:10px;width:100%;height:42px;border-radius:14px;font-weight:800;color:#fff;background:linear-gradient(145deg,var(--acc2),var(--acc))}
+  .kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 5px;border-radius:6px;background:rgba(43,89,209,.1);color:var(--acc);font-weight:800;font-size:12px;vertical-align:middle}
   /* editor teks */
   .txted{color:#fff;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;flex-direction:column;padding-top:var(--sat)}
   .txted.open{display:flex}
@@ -157,6 +196,7 @@
   <div class="top">
     <div class="brand">Malika Cam<small>PNG Layer Cam · CS</small></div>
     <div class="tools">
+      <button class="ic" id="btn-help" title="Tutorial" style="font-weight:800;font-size:16px">?</button>
       <button class="ic" id="btn-text" title="Tambah teks" style="font-weight:800;font-size:15px;font-family:Georgia,serif">Aa</button>
       <button class="ic" id="btn-fit" title="Penuh / Pas">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg>
@@ -183,10 +223,12 @@
       <div class="msg" id="msg"><b>Kamera belum aktif</b><span id="msg-t">Izinkan akses kamera, atau upload foto dari galeri.</span>
         <button class="btn primary" id="msg-retry">Coba lagi</button></div>
       <div class="flash" id="flash"></div>
+      <div class="hint" id="hint"></div>
     </div>
   </div>
 
   <div class="bottom">
+    <div class="seclabel">Template Malika</div>
     <div class="pills" id="pills"></div>
 
     <div id="live-ui">
@@ -203,7 +245,6 @@
     </div>
 
     <div id="review-ui" style="display:none">
-      <div class="modes" style="color:var(--mut);font-size:12px;font-weight:600" id="review-hint">Geser &amp; cubit foto untuk atur posisi</div>
       <div class="row review" style="display:flex">
         <button class="btn" id="btn-retake">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>Ulangi</button>
@@ -237,6 +278,16 @@
 <input type="file" id="in-tpl" accept="image/png,image/webp">
 <input type="file" id="in-lut" accept=".cube,text/plain">
 <div class="toast" id="toast"></div>
+<div class="tut" id="tut">
+  <div class="shade"></div>
+  <div class="hole" id="tut-hole"></div>
+  <div class="tcard" id="tut-card"><div class="arrow" id="tut-arrow"></div><div id="tut-body"></div>
+    <div class="tfoot"><button class="skip" id="tut-skip">Lewati</button><div class="dots" id="tut-dots"></div>
+      <div><button class="back" id="tut-back">Kembali</button><button class="next" id="tut-next">Lanjut</button></div></div>
+  </div>
+</div>
+<div class="pointer" id="tut-pointer">👇</div>
+
 
 <div class="txted" id="txted">
   <div class="bar"><button id="te-cancel" style="color:var(--mut)">Batal</button>
@@ -498,7 +549,7 @@ S.lens={type:'none',list:[],cur:0,hw:1,deviceId:null};
 async function startCamera(deviceId){
   stopTracks(S.stream); S.stream=null;
   S.source=camEl; S.isVideoSrc=true; S.mirror=S.facing==='user';
-  const v={width:{ideal:1920},height:{ideal:1440}};
+  const v={width:{ideal:2560},height:{ideal:1920},frameRate:{ideal:30}};
   if(deviceId) v.deviceId={exact:deviceId}; else v.facingMode=S.facing;
   try{
     S.stream = await navigator.mediaDevices.getUserMedia({audio:false,video:v});
@@ -580,6 +631,7 @@ async function ensureAudio(){
 }
 
 /* ---------------- UI build ---------------- */
+function showHint(ic,t){const h=$('hint');h.innerHTML=`<span class="ico">${ic}</span>${t}`;h.classList.add('show');clearTimeout(showHint._t);showHint._t=setTimeout(()=>h.classList.remove('show'),2500)}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),1800)}
 
 /* --- template custom disimpan di HP (IndexedDB) --- */
@@ -647,7 +699,7 @@ function defaultTpl(){
 }
 
 /* --- layer overlay = template + teks, dikirim ke GPU sebagai 1 tekstur --- */
-const OVW=1080, OVH=1920;
+const OVW=1440, OVH=2560, OVK=OVW/1080; // overlay HD
 const ov=document.createElement('canvas'); ov.width=OVW; ov.height=OVH;
 const octx=ov.getContext('2d');
 S.texts=[]; S.selText=null;
@@ -671,7 +723,8 @@ const COLORS=['#ffffff','#000000','#0b1d8f','#e1251b','#ffd60a','#c9a227','#1f9d
 const fontOf=t=>{const f=FONTS.find(x=>x.id===t.font)||FONTS[0];return `${f.weight} ${t.size}px "${f.family}", sans-serif`};
 function contrastOf(hex){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>160?'#000000':'#ffffff'}
 function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
-function drawText(t){
+function drawText(t0){
+  const t={...t0,size:t0.size*OVK};
   const c=octx, lines=t.text.split('\n'), lh=t.size*1.22, cx=t.x*OVW, cy=t.y*OVH;
   c.save(); c.font=fontOf(t); c.textAlign='center'; c.textBaseline='middle';
   const widths=lines.map(s=>c.measureText(s).width), maxW=Math.max(...widths,10);
@@ -689,7 +742,7 @@ function drawText(t){
   });
   c.restore();
   const bw=maxW+(t.style==='kotak'?pad*2:t.size*.2), bh=lh*lines.length+t.size*.25;
-  t._b={x0:cx-bw/2,y0:cy-bh/2,x1:cx+bw/2,y1:cy+bh/2};
+  t0._b={x0:cx-bw/2,y0:cy-bh/2,x1:cx+bw/2,y1:cy+bh/2};
 }
 function redrawOverlay(){
   octx.clearRect(0,0,OVW,OVH);
@@ -744,7 +797,7 @@ function setState(st){
   $('live-ui').style.display = review?'none':'block';
   $('review-ui').style.display = review?'block':'none';
   $('result').style.display = st==='video-review'?'block':'none';
-  $('review-hint').textContent = st==='video-review' ? 'Video siap dikirim' : 'Geser & cubit foto untuk atur posisi';
+  if(st==='review') showHint('🤏','Geser & cubit foto untuk atur posisi'); else if(st==='video-review') showHint('🎬','Video siap dikirim');
   placeSel(); buildLens();
   if(st!=='video-review'){ const r=$('result'); r.pause(); if(r.src){URL.revokeObjectURL(r.src); r.removeAttribute('src')} }
   S.dirty=true;
@@ -810,8 +863,8 @@ function stopRec(){
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`}
 function exportPhoto(){
   return new Promise(res=>{
-    render(1080,1920);
-    canvas.toBlob(b=>{ S.dirty=true; res(b) },'image/jpeg',0.93);
+    render(1440,2560); // ekspor HD
+    canvas.toBlob(b=>{ S.dirty=true; res(b) },'image/jpeg',0.95);
   });
 }
 async function getOutput(){
@@ -1034,6 +1087,81 @@ requestAnimationFrame(loop);
 (async()=>{ const lc=loadCustoms(); await Promise.race([lc, new Promise(r=>setTimeout(r,800))]); selectTpl(defaultTpl()); lc.then(()=>buildPills()); })();
 // preload template lain di belakang
 setTimeout(()=>TEMPLATES.forEach(t=>{ if(t.src&&!tplCache[t.id]) loadImg(t.src).then(i=>tplCache[t.id]=i).catch(()=>{}) }),1500);
+
+/* ---------------- Tutorial pengguna baru ---------------- */
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
+const TUT=[
+  {t:'👋 Selamat datang di Malika Cam',d:'Kamera khusus CS Malika: foto & video langsung pakai <b>template resmi Malika</b>. Kenalan sebentar ya, kurang dari 1 menit.'},
+  {sel:'#pills',pad:6,t:'🗂️ Template Malika',d:'Pilih <b>We Are Open</b>, <b>Sabtu</b>, <b>Ramadhan</b>, atau <b>Visiting</b>. Hari Sabtu otomatis pindah ke template Sabtu. <b>+ Template PNG</b> buat upload template sendiri, tersimpan di HP.'},
+  {sel:'#lenses',pad:6,t:'🔭 Pilih lensa',d:'<b>1x</b> = lensa utama, paling jernih (default). <b>.5x</b> buat foto ruangan lebih luas, <b>2x/3x</b> buat zoom. Tombol muncul sesuai kamera HP kamu.',need:true},
+  {sel:'#frame',pad:-4,t:'🤏 Cubit & geser',d:'Cubit layar buat zoom, <b>tap 2x</b> buat balik normal. Setelah jepret, foto bisa <b>digeser & dicubit</b> buat atur posisi di dalam template.'},
+  {sel:'#shutter',pad:8,round:1,t:'📸 Jepret / rekam',d:'Pilih <b>FOTO</b> atau <b>VIDEO</b> di atasnya. Setelah jepret muncul tombol <b>Simpan</b> & <b>Kirim</b>. Kirim ke WhatsApp? Nyalakan <b>HD</b> di WA biar tetap tajam.'},
+  {sel:'#btn-upload',pad:6,t:'🖼️ Dari galeri',d:'Mau pakai foto yang sudah ada? Upload dari galeri, nanti otomatis ditempel template.'},
+  {sel:'#btn-flip',pad:6,round:1,t:'🔄 Balik kamera',d:'Ganti kamera depan (selfie) atau belakang.'},
+  {sel:'#btn-text',pad:5,round:1,t:'✍️ Tambah teks',d:'Tulis teks dengan font, warna & gaya pilihan. Teks bisa <b>digeser</b> dan <b>dicubit</b> buat ganti ukuran. Tap 2x buat edit.'},
+  {sel:'#btn-fit',pad:5,round:1,t:'⛶ Penuh / Pas',d:'<b>Penuh</b>: kamera isi layar 9:16. <b>Pas</b>: seluruh gambar kamera kelihatan, sisanya diisi blur.'},
+  {sel:'#btn-timer',pad:5,round:1,t:'⏱️ Timer',d:'Hitung mundur <b>3 detik</b> atau <b>10 detik</b> sebelum jepret. Enak buat foto bareng.'},
+  {sel:'#btn-edit',pad:5,round:1,t:'🎨 Edit & filter',d:'Atur kecerahan, kontras, suhu warna, filter, sampai preset <b>Malika CS</b> sekali tap. Bisa juga setelah jepret.'},
+  {sel:'#btn-help',pad:5,round:1,t:'❓ Lihat lagi',d:'Tutorial ini bisa dibuka lagi kapan aja dari tombol <b>?</b> ini.'},
+  {install:1,t:'📲 Pasang di layar utama',d:''},
+];
+let tutI=0, tutOS=isIOS?'ios':'android';
+function tutSteps(){ return TUT.filter(st=>{ if(!st.need) return true; const el=document.querySelector(st.sel); return el&&el.offsetWidth>0; }); }
+function installBody(){
+  if(isStandalone()) return `<p>Malika Cam <b>sudah terpasang</b> di layar utama HP kamu ✓. Buka dari ikonnya biar langsung full layar & lebih cepat.</p>`;
+  const ios=`<ol><li>Tap tombol <span class="kbd">⋯</span> atau <span class="kbd">⬆︎</span> <b>Bagikan</b> di bar Safari (bawah)</li><li>Gulir, pilih <b>Tambahkan ke Layar Utama</b></li><li>Tap <b>Tambah</b>, ikon Malika Cam muncul di layar utama</li></ol><p style="margin-top:6px;font-size:12px">Pakai Chrome di iPhone? Tap <span class="kbd">⬆︎</span> di kolom alamat → <b>Tambahkan ke Layar Utama</b>.</p>`;
+  const and=`<ol><li>Tap menu <span class="kbd">⋮</span> di pojok kanan atas Chrome</li><li>Pilih <b>Instal aplikasi</b> / <b>Tambahkan ke layar utama</b></li><li>Tap <b>Instal</b>, ikon Malika Cam muncul di layar utama</li></ol>${deferredInstall?'<button class="install-now" id="tut-install">Pasang sekarang</button>':''}`;
+  return `<p>Biar kebuka secepat aplikasi biasa, tanpa ngetik alamat:</p>
+    <div class="seg"><button data-os="ios" class="${tutOS==='ios'?'on':''}"> iPhone</button><button data-os="android" class="${tutOS==='android'?'on':''}">🤖 Android</button></div>
+    ${tutOS==='ios'?ios:and}`;
+}
+function showTut(i){
+  const steps=tutSteps(); tutI=Math.max(0,Math.min(i,steps.length-1)); const st=steps[tutI];
+  const tut=$('tut'), hole=$('tut-hole'), card=$('tut-card'), arrow=$('tut-arrow'), ptr=$('tut-pointer');
+  $('tut-body').innerHTML=`<h3>${st.t}</h3>`+(st.install?installBody():`<p>${st.d}</p>`);
+  $('tut-dots').innerHTML=steps.map((_,k)=>`<i class="${k===tutI?'on':''}"></i>`).join('');
+  $('tut-back').style.display=tutI?'inline-block':'none';
+  $('tut-next').textContent=tutI===steps.length-1?'Mulai 🚀':'Lanjut';
+  $('tut-skip').style.visibility=tutI===steps.length-1?'hidden':'visible';
+  card.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{tutOS=b.dataset.os;showTut(tutI)});
+  const ib=$('tut-install'); if(ib) ib.onclick=async()=>{deferredInstall.prompt(); const r=await deferredInstall.userChoice; deferredInstall=null; if(r.outcome==='accepted'){toast('Malika Cam terpasang ✓');endTut()} else showTut(tutI)};
+  tut.classList.add('open'); ptr.style.display='none'; card.style.top=card.style.bottom=''; arrow.style.display='none';
+  const el=st.sel&&document.querySelector(st.sel);
+  if(el&&el.offsetWidth){
+    tut.classList.remove('nohole');
+    const r=el.getBoundingClientRect(), pd=st.pad||0;
+    Object.assign(hole.style,{left:r.left-pd+'px',top:r.top-pd+'px',width:r.width+pd*2+'px',height:r.height+pd*2+'px',borderRadius:st.round?'50%':'18px'});
+    const below=r.top+r.height/2<innerHeight/2;
+    requestAnimationFrame(()=>{
+      const ch=card.offsetHeight, cw=card.offsetWidth, cl=card.getBoundingClientRect().left;
+      let top = below ? r.bottom+pd+16 : r.top-pd-16-ch;
+      if(st.sel==='#frame') top = r.top + r.height*.55;
+      top=Math.max(8,Math.min(innerHeight-ch-8,top)); card.style.top=top+'px';
+      if(st.sel!=='#frame'){ arrow.style.display='block';
+        const ax=Math.max(18,Math.min(cw-34,r.left+r.width/2-cl-8));
+        Object.assign(arrow.style,below?{top:'-7px',bottom:'',left:ax+'px'}:{bottom:'-7px',top:'',left:ax+'px'}); }
+    });
+  } else {
+    tut.classList.add('nohole');
+    requestAnimationFrame(()=>{ card.style.top=Math.max(20,(innerHeight-card.offsetHeight)/2)+'px'; });
+    if(st.install && !isStandalone()){ // panah ke tombol browser
+      ptr.style.display='block';
+      if(tutOS==='ios'){ ptr.className='pointer'; ptr.textContent='👇'; Object.assign(ptr.style,{left:'50%',top:'',bottom:'calc(14px + env(safe-area-inset-bottom,0px))',right:'',marginLeft:'-19px'}); }
+      else { ptr.className='pointer up'; ptr.textContent='👆'; Object.assign(ptr.style,{right:'6px',left:'',top:'6px',bottom:'',marginLeft:'0'}); }
+    }
+  }
+}
+function startTut(){ if(S.state!=='live'&&S.state!=='error') $('btn-retake').click(); $('sheet').classList.remove('open'); $('btn-edit').classList.remove('on'); setTimeout(()=>showTut(0),150); }
+function endTut(){ $('tut').classList.remove('open'); $('tut-pointer').style.display='none'; LS.set('tutDone',1); }
+$('tut-next').onclick=()=>{ const n=tutSteps().length; if(tutI>=n-1) endTut(); else showTut(tutI+1); };
+$('tut-back').onclick=()=>showTut(tutI-1);
+$('tut-skip').onclick=()=>{ const st=tutSteps(); const last=st.length-1; if(!isStandalone()&&tutI<last) showTut(last); else endTut(); };
+$('btn-help').onclick=startTut;
+window.addEventListener('resize',()=>{ if($('tut').classList.contains('open')) showTut(tutI); });
+if(!LS.get('tutDone',0)) setTimeout(startTut,1200);
 if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>

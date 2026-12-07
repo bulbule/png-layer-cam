@@ -1,8 +1,9 @@
 // Cache aplikasi supaya kebuka instan & tetap jalan walau sinyal jelek
-const CACHE = 'malika-cam-v4';
+const CACHE = 'malika-cam-v5';
 const FONT_CACHE = 'malika-fonts-v1';
 const ASSETS = [
-  './', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+  './', 'index.html', 'manifest.webmanifest', 'favicon.ico', 'icons/icon-192.png', 'icons/icon-512.png',
+  'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
   'templates/malika-open.webp', 'templates/malika-open-sabtu.webp',
   'templates/malika-open-ramadhan.webp', 'templates/malika-visiting.webp'
 ];
