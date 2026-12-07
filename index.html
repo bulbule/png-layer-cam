@@ -79,7 +79,7 @@
   .review .btn{flex:1;justify-content:center}
 
   /* edit sheet */
-  .sheet{position:absolute;inset:0;background:var(--bg);display:none;flex-direction:column;padding:4px 0 calc(8px + var(--sab))}
+  .sheet{position:absolute;inset:0;background:var(--bg);display:none;overflow-y:auto;flex-direction:column;padding:4px 0 calc(8px + var(--sab))}
   .sheet.open{display:flex}
   .tabs{display:flex;justify-content:center;gap:6px;padding:0 14px 8px}
   .tab{padding:6px 16px;border-radius:14px;font-size:13px;font-weight:700;color:var(--mut)}
@@ -104,6 +104,37 @@
 
   .toast{position:fixed;left:50%;top:calc(64px + var(--sat));transform:translateX(-50%) translateY(-10px);background:rgba(30,30,34,.95);padding:9px 16px;border-radius:12px;font-size:13px;font-weight:600;opacity:0;transition:all .25s;pointer-events:none;z-index:50;white-space:nowrap}
   .toast.show{opacity:1;transform:translateX(-50%)}
+  .pill .x{margin-left:2px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.12);display:grid;place-items:center;font-size:12px;line-height:1}
+  .chip .del{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#e5332a;color:#fff;font-size:11px;display:grid;place-items:center}
+
+  /* teks di stage */
+  .selbox{position:absolute;border:1.5px dashed rgba(255,255,255,.9);border-radius:6px;pointer-events:none;z-index:4;display:none;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+  .txtbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;display:none;gap:6px}
+  .txtbar button{white-space:nowrap;height:34px;padding:0 14px;border-radius:17px;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:13px;font-weight:700}
+  .txtbar .danger{color:#ff6b62}
+
+  /* editor teks */
+  .txted{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;flex-direction:column;padding-top:var(--sat)}
+  .txted.open{display:flex}
+  .txted .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
+  .txted .bar button{font-size:15px;font-weight:700;padding:6px 2px}
+  .txted .bar .done{color:var(--acc)}
+  .txted .styles{display:flex;gap:6px}
+  .txted .styles button{width:38px;height:34px;border-radius:9px;background:rgba(255,255,255,.1);font-weight:800;font-size:15px}
+  .txted .styles button.on{background:#fff;color:#000}
+  .fonts{display:flex;gap:8px;overflow-x:auto;padding:6px 16px;scrollbar-width:none}
+  .fonts::-webkit-scrollbar{display:none}
+  .fonts button{flex:none;height:36px;padding:0 14px;border-radius:10px;background:rgba(255,255,255,.1);font-size:16px;white-space:nowrap}
+  .fonts button.on{background:#fff;color:#000}
+  .colors{display:flex;gap:10px;overflow-x:auto;padding:8px 16px;align-items:center;scrollbar-width:none}
+  .colors::-webkit-scrollbar{display:none}
+  .colors button,.colors label{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.85);position:relative;overflow:hidden}
+  .colors button.on{outline:2.5px solid var(--acc);outline-offset:2px}
+  .colors label{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}
+  .colors label input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+  .txted .size{display:flex;align-items:center;gap:10px;padding:2px 18px}
+  .txted .size small{font-size:11px;color:var(--mut);font-weight:700}
+  .txted textarea{flex:none;max-height:45vh;overflow:auto;margin:14px 16px 16px;padding:8px 10px;background:none;border:0;outline:0;resize:none;color:#fff;text-align:center;font-size:34px;line-height:1.2;-webkit-user-select:text;user-select:text}
   input[type=file]{display:none}
   video#cam{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0}
 </style>
@@ -113,6 +144,7 @@
   <div class="top">
     <div class="brand">Malika Cam<small>PNG Layer Cam · CS</small></div>
     <div class="tools">
+      <button class="ic" id="btn-text" title="Tambah teks" style="font-weight:800;font-size:15px;font-family:Georgia,serif">Aa</button>
       <button class="ic" id="btn-fit" title="Penuh / Pas">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg>
       </button>
@@ -132,6 +164,8 @@
       <video class="result" id="result" playsinline loop muted></video>
       <div class="rec" id="rec"><i></i><span id="rec-t">00:00</span></div>
       <div class="count" id="count">3</div>
+      <div class="selbox" id="selbox"></div>
+      <div class="txtbar" id="txtbar"><button id="txt-edit">✎ Edit teks</button><button class="danger" id="txt-del">Hapus</button></div>
       <button class="zoomchip" id="zoomchip">1x</button>
       <div class="msg" id="msg"><b>Kamera belum aktif</b><span id="msg-t">Izinkan akses kamera, atau upload foto dari galeri.</span>
         <button class="btn primary" id="msg-retry">Coba lagi</button></div>
@@ -168,7 +202,10 @@
     </div>
 
     <div class="sheet" id="sheet">
-      <div class="tabs"><button class="tab on" data-tab="filter">Filter</button><button class="tab" data-tab="adjust">Atur</button></div>
+      <div class="tabs"><button class="tab" data-tab="preset">Preset</button><button class="tab on" data-tab="filter">Filter</button><button class="tab" data-tab="adjust">Atur</button></div>
+      <div class="pane" id="pane-preset">
+        <div class="chips" id="preset-chips"></div>
+      </div>
       <div class="pane on" id="pane-filter">
         <div class="chips" id="filter-chips"></div>
         <div class="sl"><input type="range" id="filter-int" min="0" max="100" value="100"><span id="filter-int-v">100</span></div>
@@ -187,6 +224,21 @@
 <input type="file" id="in-tpl" accept="image/png,image/webp">
 <input type="file" id="in-lut" accept=".cube,text/plain">
 <div class="toast" id="toast"></div>
+
+<div class="txted" id="txted">
+  <div class="bar"><button id="te-cancel" style="color:var(--mut)">Batal</button>
+    <div class="styles" id="te-styles">
+      <button data-st="polos" title="Polos">A</button>
+      <button data-st="kotak" title="Kotak">▣</button>
+      <button data-st="garis" title="Garis tepi" style="-webkit-text-stroke:1px currentColor;color:transparent">A</button>
+      <button data-st="neon" title="Neon" style="text-shadow:0 0 6px #fff">A</button>
+    </div>
+    <button class="done" id="te-done">Selesai</button></div>
+  <div class="fonts" id="te-fonts"></div>
+  <div class="colors" id="te-colors"></div>
+  <div class="size"><small>A</small><input type="range" id="te-size" min="28" max="200" value="72"><small style="font-size:16px">A</small></div>
+   <textarea id="te-input" rows="1" placeholder="Ketik teks…" spellcheck="false"></textarea>
+</div>
 
 <script>
 'use strict';
@@ -405,7 +457,7 @@ function render(W,H){
   gl.uniform2f(U.uK,kx,ky); gl.uniform2f(U.uPan,S.panX,S.panY);
   gl.uniform2f(U.uTexel,1/(S.srcW||1),1/(S.srcH||1));
   gl.uniform1f(U.uZoom,S.zoom); gl.uniform1f(U.uMirror,S.mirror?1:0);
-  gl.uniform1f(U.uHasTpl,S.tplImg?1:0);
+  gl.uniform1f(U.uHasTpl,S.hasOverlay?1:0);
   gl.uniform1f(U.uLutAmt,S.lutOn?S.filterInt/100:0); gl.uniform1f(U.uAspect,W/H);
   const a=S.adj;
   gl.uniform1f(U.uBright,a.bright/100);gl.uniform1f(U.uContrast,a.contrast/100);gl.uniform1f(U.uSat,a.sat/100);
@@ -454,33 +506,133 @@ async function ensureAudio(){
 /* ---------------- UI build ---------------- */
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),1800)}
 
+/* --- template custom disimpan di HP (IndexedDB) --- */
+const DB = {
+  open(){ return this._p || (this._p = new Promise((res,rej)=>{ const r=indexedDB.open('malikacam',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('tpl',{keyPath:'id',autoIncrement:true});
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); },
+  async tx(mode,fn){ const db=await this.open(); return new Promise((res,rej)=>{ const t=db.transaction('tpl',mode); const st=t.objectStore('tpl');
+    const out=fn(st); t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out); t.onerror=()=>rej(t.error); }); },
+  all(){ return this.tx('readonly',st=>st.getAll()); },
+  add(o){ return this.tx('readwrite',st=>st.add(o)); },
+  del(id){ return this.tx('readwrite',st=>st.delete(id)); },
+};
+S.customs=[]; // {id:'c<key>', key, name, img}
+async function loadCustoms(){
+  try{ const rows=await DB.all(); rows.sort((a,b)=>a.t-b.t);
+    S.customs = await Promise.all(rows.map(async r=>({id:'c'+r.id,key:r.id,name:r.name,img:await loadImg(URL.createObjectURL(r.blob))})));
+  }catch(e){ S.customs=[]; }
+}
+async function addCustom(file){
+  const name=file.name.replace(/\.(png|webp)$/i,'').slice(0,14)||'PNG Saya';
+  const img=await loadImg(URL.createObjectURL(file));
+  let key=Date.now();
+  try{ key=await DB.add({blob:file,name,t:Date.now()});
+    if(S.customs.length>=6){ const old=S.customs.shift(); DB.del(old.key).catch(()=>{}); }
+  }catch(e){ toast('Template dipakai, tapi gagal disimpan di HP'); }
+  const c={id:'c'+key,key,name,img}; S.customs.push(c); return c;
+}
+async function removeCustom(id){
+  const i=S.customs.findIndex(c=>c.id===id); if(i<0) return;
+  const [c]=S.customs.splice(i,1); DB.del(c.key).catch(()=>{});
+  if(S.tplId===id) selectTpl(defaultTpl()); else buildPills();
+  toast('Template dihapus');
+}
+
 function buildPills(){
   const box=$('pills'); box.innerHTML='';
-  const list=[...TEMPLATES]; if(S.customTpl) list.push({id:'custom',name:'PNG Saya'});
+  const list=[...TEMPLATES, ...S.customs];
   for(const t of list){
     const b=document.createElement('button'); b.className='pill'+(S.tplId===t.id?' on':'');
-    b.innerHTML=(t.malika?'<span class="dot"></span>':'')+t.name;
-    b.onclick=()=>selectTpl(t.id); box.appendChild(b);
+    b.innerHTML=(t.malika?'<span class="dot"></span>':'')+t.name+(t.key!==undefined&&S.tplId===t.id?'<span class="x" title="Hapus">✕</span>':'');
+    b.onclick=e=>{ if(e.target.classList.contains('x')){ if(confirm('Hapus template "'+t.name+'" dari HP ini?')) removeCustom(t.id); return; } selectTpl(t.id); };
+    box.appendChild(b);
   }
   const add=document.createElement('button'); add.className='pill add'; add.textContent='+ Template PNG';
   add.onclick=()=>$('in-tpl').click(); box.appendChild(add);
 }
 function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.decoding='async';i.onload=()=>res(i);i.onerror=rej;i.src=src})}
 async function selectTpl(id){
-  S.tplId=id; buildPills();
-  if(id!=='custom') LS.set('tpl',id);
-  if(id==='none'){S.tplImg=null;S.dirty=true;return}
-  let img = id==='custom'? S.customTpl : tplCache[id];
-  if(!img){ const t=TEMPLATES.find(x=>x.id===id); try{img=tplCache[id]=await loadImg(t.src)}catch(e){toast('Template gagal dimuat');return} }
+  S.tplId=id; buildPills(); LS.set('tpl',id);
+  if(id==='none'){S.tplImg=null;redrawOverlay();return}
+  let img = id[0]==='c' ? (S.customs.find(c=>c.id===id)||{}).img : tplCache[id];
+  if(!img){ const t=TEMPLATES.find(x=>x.id===id); if(!t){return selectTpl('malika-open')}
+    try{img=tplCache[id]=await loadImg(t.src)}catch(e){toast('Template gagal dimuat');return} }
   if(S.tplId!==id) return;
-  S.tplImg=img; uploadTpl(img);
+  S.tplImg=img; redrawOverlay();
   const on=$('pills').querySelector('.pill.on'); on&&on.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
 }
 function defaultTpl(){
   const saved=LS.get('tpl',null), day=new Date().getDay();
   const auto = day===6 ? 'malika-open-sabtu' : 'malika-open';
   if(!saved || saved==='malika-open' || saved==='malika-open-sabtu') return auto; // jadwal ikut hari
-  return TEMPLATES.some(t=>t.id===saved)?saved:auto;
+  if(saved==='none' || TEMPLATES.some(t=>t.id===saved) || S.customs.some(c=>c.id===saved)) return saved;
+  return auto;
+}
+
+/* --- layer overlay = template + teks, dikirim ke GPU sebagai 1 tekstur --- */
+const OVW=1080, OVH=1920;
+const ov=document.createElement('canvas'); ov.width=OVW; ov.height=OVH;
+const octx=ov.getContext('2d');
+S.texts=[]; S.selText=null;
+const FONTS=[
+  {id:'mont', name:'Modern', family:'Montserrat', weight:800},
+  {id:'play', name:'Elegan', family:'Playfair Display', weight:700},
+  {id:'pop', name:'Simpel', family:'Poppins', weight:600},
+  {id:'bebas', name:'TEGAS', family:'Bebas Neue', weight:400},
+  {id:'vibes', name:'Indah', family:'Great Vibes', weight:400},
+  {id:'dance', name:'Santai', family:'Dancing Script', weight:700},
+  {id:'mono', name:'Ketik', family:'Courier Prime', weight:700},
+  {id:'amiri', name:'عربي Amiri', family:'Amiri', weight:700},
+];
+const FONT_CSS='https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Bebas+Neue&family=Courier+Prime:wght@700&family=Dancing+Script:wght@700&family=Great+Vibes&family=Montserrat:wght@800&family=Playfair+Display:wght@700&family=Poppins:wght@600&display=swap';
+function ensureFonts(){
+  if(ensureFonts._d) return; ensureFonts._d=1;
+  const l=document.createElement('link'); l.rel='stylesheet'; l.href=FONT_CSS; document.head.appendChild(l);
+  document.fonts && document.fonts.addEventListener('loadingdone',()=>redrawOverlay());
+}
+const COLORS=['#ffffff','#000000','#0b1d8f','#e1251b','#ffd60a','#c9a227','#1f9d55','#ff4fa3','#4fc3ff','#7b2ff7'];
+const fontOf=t=>{const f=FONTS.find(x=>x.id===t.font)||FONTS[0];return `${f.weight} ${t.size}px "${f.family}", sans-serif`};
+function contrastOf(hex){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>160?'#000000':'#ffffff'}
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function drawText(t){
+  const c=octx, lines=t.text.split('\n'), lh=t.size*1.22, cx=t.x*OVW, cy=t.y*OVH;
+  c.save(); c.font=fontOf(t); c.textAlign='center'; c.textBaseline='middle';
+  const widths=lines.map(s=>c.measureText(s).width), maxW=Math.max(...widths,10);
+  const top=cy-lh*lines.length/2, pad=t.size*.32;
+  lines.forEach((s,i)=>{
+    const y=top+lh*(i+.5);
+    if(t.style==='kotak'){ c.fillStyle=t.color; rrect(c,cx-widths[i]/2-pad,y-lh/2-pad*.15,widths[i]+pad*2,lh+pad*.3,t.size*.22); c.fill(); }
+  });
+  lines.forEach((s,i)=>{
+    const y=top+lh*(i+.5);
+    if(t.style==='kotak'){ c.fillStyle=contrastOf(t.color); c.fillText(s,cx,y); }
+    else if(t.style==='garis'){ c.lineJoin='round'; c.lineWidth=t.size*.14; c.strokeStyle=contrastOf(t.color); c.strokeText(s,cx,y); c.fillStyle=t.color; c.fillText(s,cx,y); }
+    else if(t.style==='neon'){ c.shadowColor=t.color; c.shadowBlur=t.size*.45; c.fillStyle=t.color; c.fillText(s,cx,y); c.shadowBlur=t.size*.15; c.fillStyle='#ffffff'; c.fillText(s,cx,y); }
+    else { c.shadowColor='rgba(0,0,0,.35)'; c.shadowBlur=t.size*.12; c.shadowOffsetY=t.size*.03; c.fillStyle=t.color; c.fillText(s,cx,y); }
+  });
+  c.restore();
+  const bw=maxW+(t.style==='kotak'?pad*2:t.size*.2), bh=lh*lines.length+t.size*.25;
+  t._b={x0:cx-bw/2,y0:cy-bh/2,x1:cx+bw/2,y1:cy+bh/2};
+}
+function redrawOverlay(){
+  octx.clearRect(0,0,OVW,OVH);
+  if(S.tplImg) octx.drawImage(S.tplImg,0,0,OVW,OVH);
+  for(const t of S.texts) drawText(t);
+  S.hasOverlay=!!S.tplImg||S.texts.length>0;
+  uploadTpl(ov); placeSel();
+}
+function placeSel(){
+  const t=S.selText, box=$('selbox'), bar=$('txtbar');
+  if(!t||!t._b||S.state==='video-review'){box.style.display='none';bar.style.display='none';return}
+  const b=t._b;
+  Object.assign(box.style,{display:'block',left:b.x0/OVW*100+'%',top:b.y0/OVH*100+'%',width:(b.x1-b.x0)/OVW*100+'%',height:(b.y1-b.y0)/OVH*100+'%'});
+  bar.style.display='flex';
+}
+function hitText(fx,fy){
+  const x=fx*OVW,y=fy*OVH;
+  for(let i=S.texts.length-1;i>=0;i--){const b=S.texts[i]._b; if(b&&x>=b.x0-20&&x<=b.x1+20&&y>=b.y0-20&&y<=b.y1+20) return S.texts[i];}
+  return null;
 }
 
 function buildFilterChips(){
@@ -518,6 +670,7 @@ function setState(st){
   $('result').style.display = st==='video-review'?'block':'none';
   $('zoomchip').style.display = st==='video-review'?'none':'block';
   $('review-hint').textContent = st==='video-review' ? 'Video siap dikirim' : 'Geser & cubit foto untuk atur posisi';
+  placeSel();
   if(st!=='video-review'){ const r=$('result'); r.pause(); if(r.src){URL.revokeObjectURL(r.src); r.removeAttribute('src')} }
   S.dirty=true;
 }
@@ -636,7 +789,7 @@ $('btn-reset').onclick=()=>{ for(const k in S.adj)S.adj[k]=0; S.filter='none'; S
   LS.set('filter','none'); uploadLut(); buildFilterChips(); buildAdjChips(); syncAdjSlider(); };
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
-  $('pane-filter').classList.toggle('on',t.dataset.tab==='filter'); $('pane-adjust').classList.toggle('on',t.dataset.tab==='adjust');
+  ['preset','filter','adjust'].forEach(k=>$('pane-'+k).classList.toggle('on',t.dataset.tab===k));
 });
 $('filter-int').oninput=e=>{S.filterInt=+e.target.value;$('filter-int-v').textContent=S.filterInt;LS.set('filterInt',S.filterInt);S.dirty=true};
 $('adj-slider').oninput=e=>{let v=+e.target.value; if(Math.abs(v)<3)v=0; S.adj[S.adjSel]=v;$('adj-v').textContent=v;S.dirty=true;
@@ -657,7 +810,7 @@ $('in-photo').onchange=async e=>{
 };
 $('in-tpl').onchange=async e=>{
   const file=e.target.files[0]; e.target.value=''; if(!file) return;
-  try{ S.customTpl=await loadImg(URL.createObjectURL(file)); selectTpl('custom'); toast('Template dipasang'); }catch(err){toast('Template gagal dibuka')}
+  try{ const c=await addCustom(file); selectTpl(c.id); toast('Template disimpan di HP ✓'); }catch(err){toast('Template gagal dibuka')}
 };
 $('in-lut').onchange=async e=>{
   const file=e.target.files[0]; e.target.value=''; if(!file) return;
@@ -665,27 +818,130 @@ $('in-lut').onchange=async e=>{
     S.filter='custom'; uploadLut(); buildFilterChips(); toast('LUT dipasang ✓'); }catch(err){toast(err.message||'LUT gagal dibaca')}
 };
 
-/* pinch zoom + geser */
-const ptrs=new Map(); let g0=null, lastTap=0;
+/* pinch zoom + geser (foto) / drag + cubit (teks) */
+const ptrs=new Map(); let g0=null, lastTap=0, moved=false, downText=null;
 const frame=$('frame');
 function gesture(){const p=[...ptrs.values()];
   if(p.length===1) return {x:p[0].x,y:p[0].y,d:0};
   return {x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}}
+function snap(){const t=S.selText;return {...gesture(),zoom:S.zoom,panX:S.panX,panY:S.panY,tx:t?t.x:0,ty:t?t.y:0,ts:t?t.size:0}}
 frame.addEventListener('pointerdown',e=>{
-  if(e.target.closest('button')) return;
+  if(e.target.closest('button')||S.state==='video-review') return;
   frame.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  g0={...gesture(),zoom:S.zoom,panX:S.panX,panY:S.panY};
-  const now=Date.now(); if(ptrs.size===1&&now-lastTap<280){resetView()} lastTap=now;
+  if(ptrs.size===1){
+    const r=frame.getBoundingClientRect(); moved=false;
+    downText=hitText((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+    if(downText){ S.selText=downText; placeSel(); }
+  }
+  g0=snap();
+  const now=Date.now(); if(ptrs.size===1&&!downText&&now-lastTap<280){resetView()} lastTap=now;
 });
 frame.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   const g=gesture(), r=frame.getBoundingClientRect();
+  if(Math.hypot(g.x-g0.x,g.y-g0.y)>6||ptrs.size>1) moved=true;
+  if(downText&&S.selText){ // geser / cubit teks
+    const t=S.selText;
+    t.x=Math.max(0,Math.min(1,g0.tx+(g.x-g0.x)/r.width)); t.y=Math.max(0,Math.min(1,g0.ty+(g.y-g0.y)/r.height));
+    if(ptrs.size>=2&&g0.d>0) t.size=Math.max(20,Math.min(320,g0.ts*g.d/g0.d));
+    redrawOverlay(); return;
+  }
   if(ptrs.size>=2&&g0.d>0){S.zoom=Math.max(1,Math.min(5,g0.zoom*g.d/g0.d))}
   if(S.state==='review'||S.zoom>1){S.panX=g0.panX+(g.x-g0.x)/r.width; S.panY=g0.panY+(g.y-g0.y)/r.height}
   clampPan(); updateZoomChip(); S.dirty=true;
 });
-const up=e=>{ptrs.delete(e.pointerId); if(ptrs.size) g0={...gesture(),zoom:S.zoom,panX:S.panX,panY:S.panY}};
+const up=e=>{
+  if(!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
+  if(ptrs.size){ g0=snap(); return; }
+  if(!moved){ if(downText){ if(downText._wasSel) openTextEditor(downText); } else if(S.selText){ S.selText=null; placeSel(); } }
+  S.texts.forEach(t=>t._wasSel=(t===S.selText)); downText=null;
+};
 frame.addEventListener('pointerup',up); frame.addEventListener('pointercancel',up);
+
+/* ---------------- Editor teks ---------------- */
+let TE=null; // draft
+function openTextEditor(t){
+  ensureFonts();
+  const last=LS.get('lastText',{font:'mont',color:'#ffffff',style:'polos',size:72});
+  TE = t ? {...t, _ref:t} : {text:'',x:.5,y:.62,font:last.font,color:last.color,style:last.style,size:last.size,_ref:null};
+  $('te-input').value=TE.text; $('te-size').value=TE.size;
+  buildTE(); $('txted').classList.add('open');
+  setTimeout(()=>$('te-input').focus(),60);
+}
+function buildTE(){
+  const fb=$('te-fonts'); fb.innerHTML='';
+  for(const f of FONTS){ const b=document.createElement('button'); b.textContent=f.name; b.className=TE.font===f.id?'on':'';
+    b.style.fontFamily=`"${f.family}",sans-serif`; b.style.fontWeight=f.weight; b.onclick=()=>{TE.font=f.id;buildTE()}; fb.appendChild(b); }
+  const cb=$('te-colors'); cb.innerHTML='';
+  const pick=document.createElement('label'); pick.title='Warna bebas';
+  pick.innerHTML=`<input type="color" value="${TE.color}">`; pick.querySelector('input').oninput=e=>{TE.color=e.target.value;styleTE()};
+  pick.querySelector('input').onchange=e=>{TE.color=e.target.value;buildTE()}; cb.appendChild(pick);
+  const custom=LS.get('colors',[]);
+  for(const col of [...custom,...COLORS.filter(c=>!custom.includes(c))]){ const b=document.createElement('button'); b.style.background=col;
+    b.className=TE.color.toLowerCase()===col?'on':''; b.onclick=()=>{TE.color=col;buildTE()}; cb.appendChild(b); }
+  document.querySelectorAll('#te-styles button').forEach(b=>b.classList.toggle('on',b.dataset.st===TE.style));
+  styleTE();
+}
+function styleTE(){
+  const f=FONTS.find(x=>x.id===TE.font), ta=$('te-input');
+  ta.style.fontFamily=`"${f.family}",sans-serif`; ta.style.fontWeight=f.weight;
+  ta.style.fontSize=Math.max(22,Math.min(56,TE.size*.45))+'px';
+  ta.style.color = TE.style==='kotak'?contrastOf(TE.color):TE.color;
+  ta.style.background = TE.style==='kotak'?TE.color:'none';
+  ta.style.borderRadius='14px';
+  ta.style.webkitTextStroke = TE.style==='garis'?'1px '+contrastOf(TE.color):'0';
+  ta.style.textShadow = TE.style==='neon'?`0 0 12px ${TE.color}, 0 0 4px ${TE.color}`:'none';
+  if(TE.style==='neon') ta.style.color='#fff';
+  ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight+4,window.innerHeight*.45)+'px';
+}
+document.querySelectorAll('#te-styles button').forEach(b=>b.onclick=()=>{TE.style=b.dataset.st;buildTE()});
+$('te-size').oninput=e=>{TE.size=+e.target.value;styleTE()};
+$('te-input').oninput=()=>styleTE();
+$('te-cancel').onclick=()=>{$('txted').classList.remove('open');TE=null};
+$('te-done').onclick=async()=>{
+  const text=$('te-input').value.replace(/\s+$/,'');
+  $('txted').classList.remove('open');
+  if(!COLORS.includes(TE.color.toLowerCase())){ const cs=LS.get('colors',[]).filter(c=>c!==TE.color); cs.unshift(TE.color); LS.set('colors',cs.slice(0,5)); }
+  LS.set('lastText',{font:TE.font,color:TE.color,style:TE.style,size:TE.size});
+  const f=FONTS.find(x=>x.id===TE.font);
+  try{ await document.fonts.load(`${f.weight} 80px "${f.family}"`, text||'A'); }catch(e){}
+  if(TE._ref){ if(!text){ S.texts=S.texts.filter(t=>t!==TE._ref); S.selText=null; } else Object.assign(TE._ref,{text,font:TE.font,color:TE.color,style:TE.style,size:TE.size}); }
+  else if(text){ const t={text,x:TE.x,y:TE.y,font:TE.font,color:TE.color,style:TE.style,size:TE.size,_wasSel:true}; S.texts.push(t); S.selText=t; }
+  TE=null; redrawOverlay();
+};
+$('btn-text').onclick=()=>openTextEditor(null);
+$('txt-edit').onclick=()=>S.selText&&openTextEditor(S.selText);
+$('txt-del').onclick=()=>{ S.texts=S.texts.filter(t=>t!==S.selText); S.selText=null; redrawOverlay(); };
+
+/* ---------------- Preset ---------------- */
+const MALIKA_PRESET={name:'Malika CS',filter:'cerah',filterInt:60,adj:{bright:8,contrast:10,sat:12,temp:6,shadow:10,high:-8,sharp:25,vig:0},builtin:1};
+function buildPresetChips(){
+  const box=$('preset-chips'); box.innerHTML='';
+  const list=[MALIKA_PRESET,...LS.get('presets',[])];
+  list.forEach((p,i)=>{
+    const b=document.createElement('button'); b.className='chip';
+    b.innerHTML=`<div class="sw" style="background:${p.builtin?'linear-gradient(135deg,#0b1d8f,#e1251b)':'linear-gradient(135deg,#2a2a2e,#55555c)'};font-weight:800;font-size:15px">${p.builtin?'M':i}${p.builtin?'':'<span class="del">✕</span>'}</div>${p.name}`;
+    b.onclick=e=>{
+      if(e.target.classList.contains('del')){ const ps=LS.get('presets',[]); ps.splice(i-1,1); LS.set('presets',ps); buildPresetChips(); return; }
+      applyPreset(p); toast('Preset "'+p.name+'" dipakai');
+    };
+    box.appendChild(b);
+  });
+  const sv=document.createElement('button'); sv.className='chip';
+  sv.innerHTML=`<div class="sw" style="background:none;border:1px dashed rgba(255,255,255,.35);font-size:20px">+</div>Simpan`;
+  sv.onclick=()=>{
+    if(S.filter==='custom'){toast('LUT import belum bisa disimpan jadi preset');return}
+    const ps=LS.get('presets',[]); const name=(prompt('Nama preset:','Preset '+(ps.length+1))||'').trim().slice(0,14); if(!name) return;
+    ps.push({name,filter:S.filter,filterInt:S.filterInt,adj:{...S.adj}}); LS.set('presets',ps.slice(-8)); buildPresetChips(); toast('Preset disimpan ✓');
+  };
+  box.appendChild(sv);
+}
+function applyPreset(p){
+  S.filter=p.filter; S.filterInt=p.filterInt; Object.assign(S.adj,Object.fromEntries(ADJ.map(a=>[a.id,0])),p.adj);
+  $('filter-int').value=S.filterInt; $('filter-int-v').textContent=S.filterInt;
+  LS.set('filter',S.filter); LS.set('filterInt',S.filterInt);
+  uploadLut(); buildFilterChips(); buildAdjChips(); syncAdjSlider();
+}
 
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){ if(S.recording) stopRec(); stopTracks(S.stream); S.stream=null; }
@@ -697,9 +953,9 @@ $('btn-fit').classList.toggle('on',S.fit);
 $('filter-int').value=S.filterInt; $('filter-int-v').textContent=S.filterInt;
 if(S.filter==='custom') S.filter='none';
 startCamera();
-selectTpl(defaultTpl());
-uploadLut(); buildFilterChips(); buildAdjChips(); syncAdjSlider();
+uploadLut(); buildFilterChips(); buildAdjChips(); syncAdjSlider(); buildPresetChips();
 requestAnimationFrame(loop);
+(async()=>{ const lc=loadCustoms(); await Promise.race([lc, new Promise(r=>setTimeout(r,800))]); selectTpl(defaultTpl()); lc.then(()=>buildPills()); })();
 // preload template lain di belakang
 setTimeout(()=>TEMPLATES.forEach(t=>{ if(t.src&&!tplCache[t.id]) loadImg(t.src).then(i=>tplCache[t.id]=i).catch(()=>{}) }),1500);
 if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
