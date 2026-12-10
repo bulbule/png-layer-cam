@@ -88,6 +88,9 @@
   .loading.show{display:flex}
   .spin{width:46px;height:46px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;animation:sp .8s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
+  .sound{position:absolute;right:12px;bottom:12px;z-index:5;display:none;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:19px;color:#fff;font-size:12px;font-weight:800;background:rgba(20,33,61,.5);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .sound.show{display:flex}
+  .sound.off{background:rgba(229,51,42,.8)}
   .hint .ico{font-size:26px;display:block;margin-bottom:4px}
   .side{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:var(--txt)}
   .side.sq{border-radius:16px}
@@ -221,6 +224,7 @@
     <div class="frame" id="frame">
       <canvas id="gl" width="1080" height="1920"></canvas>
       <video class="result" id="result" playsinline loop muted></video>
+      <button class="sound" id="btn-sound" title="Suara"></button>
       <div class="rec" id="rec"><i></i><span id="rec-t">00:00</span></div>
       <div class="count" id="count">3</div>
       <div class="selbox" id="selbox"></div>
@@ -644,6 +648,24 @@ async function ensureAudio(){
 }
 
 /* ---------------- UI build ---------------- */
+S.soundOn=true;
+function soundEl(){ return S.state==='video-review'?$('result'):(S.state==='clip'&&S.clip&&!S.processing?S.clip:null); }
+function updSound(){
+  const b=$('btn-sound'), el=soundEl();
+  b.classList.toggle('show',!!el);
+  if(!el) return;
+  const on=!el.muted;
+  b.classList.toggle('off',!on);
+  b.innerHTML=on?'🔊 Suara on':'🔇 Tap untuk suara';
+}
+function applySound(auto){
+  const el=soundEl(); if(!el) return;
+  el.muted=!S.soundOn;
+  if(S.actx&&S.actx.state==='suspended') S.actx.resume();
+  const p=el.play();
+  if(p&&p.catch) p.catch(()=>{ el.muted=true; el.play().catch(()=>{}); updSound(); }); // iPhone blok autoplay bersuara -> bisu dulu
+  updSound();
+}
 function showLoading(t){ $('loading-t').textContent=t||'Memuat…'; $('loading').classList.add('show'); }
 function hideLoading(){ $('loading').classList.remove('show'); }
 function showHint(ic,t){const h=$('hint');h.innerHTML=`<span class="ico">${ic}</span>${t}`;h.classList.add('show');clearTimeout(showHint._t);showHint._t=setTimeout(()=>h.classList.remove('show'),2500)}
@@ -813,7 +835,7 @@ function setState(st){
   $('review-ui').style.display = review?'block':'none';
   $('result').style.display = st==='video-review'?'block':'none';
   if(st==='review') showHint('🤏','Geser & cubit foto untuk atur posisi'); else if(st==='clip') showHint('🎞️','Atur posisi & filter, lalu tap Simpan / Kirim'); else if(st==='video-review') showHint('🎬','Video siap dikirim');
-  placeSel(); buildLens();
+  placeSel(); buildLens(); updSound();
   if(st!=='clip') stopClip();
   if(st!=='video-review'){ const r=$('result'); r.pause(); if(r.src){URL.revokeObjectURL(r.src); r.removeAttribute('src')} }
   S.dirty=true;
@@ -862,7 +884,7 @@ async function startRec(){
     S.videoMime=S.recorder.mimeType||mime||'video/mp4';
     S.videoBlob=new Blob(S.chunks,{type:S.videoMime});
     const r=$('result'); r.src=URL.createObjectURL(S.videoBlob); r.play().catch(()=>{});
-    setState('video-review');
+    setState('video-review'); applySound(true);
   };
   S.recorder.start(500);
   $('shutter').classList.add('recording'); $('rec').style.display='flex';
@@ -892,7 +914,7 @@ function openClip(file){
   const ready=()=>{
     if(done||!v.videoWidth) return; done=true; clearTimeout(to); hideLoading();
     S.clip=v; S.source=v; S.isVideoSrc=true; S.mirror=false; S.srcW=v.videoWidth; S.srcH=v.videoHeight;
-    resetView(); $('msg').style.display='none'; uploadSrc(v); setState('clip');
+    resetView(); $('msg').style.display='none'; uploadSrc(v); setState('clip'); applySound(true);
     if(Math.min(v.videoWidth,v.videoHeight)<720) setTimeout(()=>showHint('⚠️','Resolusi video rendah ('+Math.min(v.videoWidth,v.videoHeight)+'p). Biar jernih, rekam pakai mode VIDEO di app'),2700);
   };
   const fail=msg=>{ if(done) return; done=true; clearTimeout(to); hideLoading(); toast(msg); v.remove(); URL.revokeObjectURL(url); };
@@ -909,7 +931,7 @@ function clipAudioTrack(){
     if(!S.clipAudio){
       const AC=window.AudioContext||window.webkitAudioContext; S.actx=S.actx||new AC();
       const src=S.actx.createMediaElementSource(S.clip), dst=S.actx.createMediaStreamDestination();
-      src.connect(dst); S.clipAudio=dst.stream;
+      src.connect(dst); src.connect(S.actx.destination); S.clipAudio=dst.stream;
     }
     S.actx.resume&&S.actx.resume();
     return S.clipAudio.getAudioTracks()[0]||null;
@@ -918,7 +940,7 @@ function clipAudioTrack(){
 function processClip(after){
   const v=S.clip; if(!v||S.processing) return;
   const mime=pickMime(); if(mime===null||!canvas.captureStream){toast('Browser ini belum bisa proses video');return}
-  S.processing=true; S.selText=null; placeSel();
+  S.processing=true; S.selText=null; placeSel(); updSound();
   const pg=$('prog'), bar=$('prog-bar'), pt=$('prog-t'); pg.style.display='flex'; bar.style.width='0%'; pt.textContent='Menyiapkan…';
   v.pause(); v.loop=false; v.muted=false;
   const atr=clipAudioTrack();
@@ -931,10 +953,10 @@ function processClip(after){
     rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
     rec.onstop=()=>{
       S.recording=false; S.processing=false; pg.style.display='none'; v.ontimeupdate=v.onended=null;
-      if(S.clipCancel){ S.clipCancel=false; v.loop=true; v.muted=true; v.currentTime=0; v.play().catch(()=>{}); S.dirty=true; return; }
+      if(S.clipCancel){ S.clipCancel=false; v.loop=true; v.currentTime=0; applySound(true); S.dirty=true; return; }
       S.videoMime=rec.mimeType||mime||'video/mp4'; S.videoBlob=new Blob(chunks,{type:S.videoMime});
       const r=$('result'); r.src=URL.createObjectURL(S.videoBlob); r.play().catch(()=>{});
-      setState('video-review');
+      setState('video-review'); applySound(true);
       if(after==='save') save(); else toast('Video siap ✓ tap Kirim lagi');
     };
     v.ontimeupdate=()=>{ const p=v.duration?v.currentTime/v.duration:0; bar.style.width=(p*100).toFixed(0)+'%'; pt.textContent='Memproses video… '+Math.round(p*100)+'%'; };
@@ -986,6 +1008,7 @@ $('shutter').onclick=()=>{
 };
 $('btn-flip').onclick=()=>{ if(S.recording)return; S.facing=S.facing==='user'?'environment':'user'; resetView(); startCamera(); };
 $('btn-upload').onclick=()=>$('in-photo').click();
+$('btn-sound').onclick=()=>{ const el=soundEl(); if(!el) return; S.soundOn=el.muted; applySound(); };
 $('prog-cancel').onclick=()=>{ if(S.clipRec&&S.clipRec.state!=='inactive'){ S.clipCancel=true; S.clip.pause(); S.clipRec.stop(); } };
 $('msg-retry').onclick=()=>startCamera();
 $('btn-retake').onclick=()=>{
