@@ -81,6 +81,9 @@
   .seclabel{padding:4px 18px 6px;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--acc);text-align:center}
   .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);z-index:6;padding:12px 18px;border-radius:18px;font-size:14px;font-weight:700;color:#fff;background:rgba(20,33,61,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.35);opacity:0;transition:all .3s;pointer-events:none;text-align:center;white-space:nowrap}
   .hint.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .prog{position:absolute;inset:0;z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font-weight:800;font-size:15px;background:rgba(14,24,52,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);text-align:center;padding:24px}
+  .prog .pbar{width:70%;height:8px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden}.prog .pbar i{display:block;height:100%;width:0;background:#fff;border-radius:4px;transition:width .3s}
+  .prog small{font-size:12px;font-weight:600;opacity:.8}.prog button{margin-top:6px;padding:8px 20px;border-radius:18px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);font-weight:800;color:#fff}
   .hint .ico{font-size:26px;display:block;margin-bottom:4px}
   .side{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:var(--txt)}
   .side.sq{border-radius:16px}
@@ -223,6 +226,8 @@
         <button class="btn primary" id="msg-retry">Coba lagi</button></div>
       <div class="flash" id="flash"></div>
       <div class="hint" id="hint"></div>
+      <div class="prog" id="prog"><span id="prog-t">Memproses video…</span><div class="pbar"><i id="prog-bar"></i></div>
+        <small>Tunggu sampai selesai, jangan tutup aplikasi</small><button id="prog-cancel">Batal</button></div>
     </div>
   </div>
 
@@ -273,7 +278,7 @@
 </div>
 
 <video id="cam" autoplay playsinline muted></video>
-<input type="file" id="in-photo" accept="image/*">
+<input type="file" id="in-photo" accept="image/*,video/*">
 <input type="file" id="in-tpl" accept="image/png,image/webp">
 <input type="file" id="in-lut" accept=".cube,text/plain">
 <div class="toast" id="toast"></div>
@@ -529,8 +534,12 @@ function render(W,H){
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 const camEl=$('cam');
-const PREVIEW=[1080,1920], RECSIZE=[720,1280];
+const PREVIEW=[1080,1920], RECSIZE=[1080,1920]; // video HD
 function loop(){
+  if(S.state==='clip' && S.clip && S.clip.readyState>=2 && S.clip.videoWidth){
+    if(S.srcW!==S.clip.videoWidth||S.srcH!==S.clip.videoHeight){S.srcW=S.clip.videoWidth;S.srcH=S.clip.videoHeight}
+    if(!S.clip.paused||S.dirty){ uploadSrc(S.clip); S.dirty=true; }
+  }
   if(S.state==='live' && S.isVideoSrc && camEl.readyState>=2 && camEl.videoWidth){
     if(S.srcW!==camEl.videoWidth||S.srcH!==camEl.videoHeight){S.srcW=camEl.videoWidth;S.srcH=camEl.videoHeight}
     uploadSrc(camEl); S.dirty=true;
@@ -792,12 +801,13 @@ function syncAdjSlider(){const a=ADJ.find(x=>x.id===S.adjSel);const s=$('adj-sli
 /* ---------------- States ---------------- */
 function setState(st){
   S.state=st;
-  const review = st==='review'||st==='video-review';
+  const review = st==='review'||st==='video-review'||st==='clip';
   $('live-ui').style.display = review?'none':'block';
   $('review-ui').style.display = review?'block':'none';
   $('result').style.display = st==='video-review'?'block':'none';
-  if(st==='review') showHint('🤏','Geser & cubit foto untuk atur posisi'); else if(st==='video-review') showHint('🎬','Video siap dikirim');
+  if(st==='review') showHint('🤏','Geser & cubit foto untuk atur posisi'); else if(st==='clip') showHint('🎞️','Atur posisi & filter, lalu tap Simpan / Kirim'); else if(st==='video-review') showHint('🎬','Video siap dikirim');
   placeSel(); buildLens();
+  if(st!=='clip') stopClip();
   if(st!=='video-review'){ const r=$('result'); r.pause(); if(r.src){URL.revokeObjectURL(r.src); r.removeAttribute('src')} }
   S.dirty=true;
 }
@@ -839,7 +849,7 @@ async function startRec(){
   const cs=canvas.captureStream(30);
   if(audio) audio.getAudioTracks().forEach(t=>cs.addTrack(t));
   S.chunks=[];
-  try{S.recorder=new MediaRecorder(cs,mime?{mimeType:mime,videoBitsPerSecond:6e6}:{})}catch(e){S.recorder=new MediaRecorder(cs)}
+  try{S.recorder=new MediaRecorder(cs,mime?{mimeType:mime,videoBitsPerSecond:10e6}:{})}catch(e){S.recorder=new MediaRecorder(cs)}
   S.recorder.ondataavailable=e=>{if(e.data&&e.data.size)S.chunks.push(e.data)};
   S.recorder.onstop=()=>{
     S.videoMime=S.recorder.mimeType||mime||'video/mp4';
@@ -858,6 +868,67 @@ function stopRec(){
   if(S.recorder&&S.recorder.state!=='inactive') S.recorder.stop();
 }
 
+
+/* ---------------- Video dari galeri / kamera HP ---------------- */
+S.clip=null; S.clipAudio=null;
+function stopClip(){
+  if(!S.clip||S.processing) return;
+  S.clip.pause(); URL.revokeObjectURL(S.clip.src); S.clip.removeAttribute('src'); S.clip.load(); S.clip.remove(); S.clip=null; S.clipAudio=null;
+}
+function openClip(file){
+  stopClip();
+  const v=document.createElement('video');
+  v.playsInline=true; v.setAttribute('playsinline',''); v.muted=true; v.loop=true; v.preload='auto'; v.crossOrigin='anonymous';
+  v.style.cssText='position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0';
+  document.body.appendChild(v);
+  v.onloadeddata=()=>{
+    S.clip=v; S.source=v; S.isVideoSrc=true; S.mirror=false; S.srcW=v.videoWidth; S.srcH=v.videoHeight;
+    resetView(); $('msg').style.display='none'; uploadSrc(v); setState('clip'); v.play().catch(()=>{});
+  };
+  v.onerror=()=>{ toast('Video tidak bisa dibuka di browser ini'); v.remove(); };
+  v.src=URL.createObjectURL(file);
+}
+function clipAudioTrack(){
+  // ambil suara video lewat WebAudio (Safari tidak punya video.captureStream)
+  try{
+    if(!S.clipAudio){
+      const AC=window.AudioContext||window.webkitAudioContext; S.actx=S.actx||new AC();
+      const src=S.actx.createMediaElementSource(S.clip), dst=S.actx.createMediaStreamDestination();
+      src.connect(dst); S.clipAudio=dst.stream;
+    }
+    S.actx.resume&&S.actx.resume();
+    return S.clipAudio.getAudioTracks()[0]||null;
+  }catch(e){ return null; }
+}
+function processClip(after){
+  const v=S.clip; if(!v||S.processing) return;
+  const mime=pickMime(); if(mime===null||!canvas.captureStream){toast('Browser ini belum bisa proses video');return}
+  S.processing=true; S.selText=null; placeSel();
+  const pg=$('prog'), bar=$('prog-bar'), pt=$('prog-t'); pg.style.display='flex'; bar.style.width='0%'; pt.textContent='Menyiapkan…';
+  v.pause(); v.loop=false; v.muted=false;
+  const atr=clipAudioTrack();
+  const go=()=>{
+    S.recording=true; S.dirty=true; render(RECSIZE[0],RECSIZE[1]);
+    const cs=canvas.captureStream(30); if(atr) cs.addTrack(atr);
+    const chunks=[]; let rec;
+    try{rec=new MediaRecorder(cs,mime?{mimeType:mime,videoBitsPerSecond:10e6}:{})}catch(e){rec=new MediaRecorder(cs)}
+    S.clipRec=rec;
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    rec.onstop=()=>{
+      S.recording=false; S.processing=false; pg.style.display='none'; v.ontimeupdate=v.onended=null;
+      if(S.clipCancel){ S.clipCancel=false; v.loop=true; v.muted=true; v.currentTime=0; v.play().catch(()=>{}); S.dirty=true; return; }
+      S.videoMime=rec.mimeType||mime||'video/mp4'; S.videoBlob=new Blob(chunks,{type:S.videoMime});
+      const r=$('result'); r.src=URL.createObjectURL(S.videoBlob); r.play().catch(()=>{});
+      setState('video-review');
+      if(after==='save') save(); else toast('Video siap ✓ tap Kirim lagi');
+    };
+    v.ontimeupdate=()=>{ const p=v.duration?v.currentTime/v.duration:0; bar.style.width=(p*100).toFixed(0)+'%'; pt.textContent='Memproses video… '+Math.round(p*100)+'%'; };
+    v.onended=()=>{ setTimeout(()=>rec.state!=='inactive'&&rec.stop(),150); };
+    rec.start(500); v.play().catch(()=>{ toast('Gagal memutar video'); rec.stop(); });
+  };
+  v.currentTime=0;
+  if(v.readyState>=2 && v.currentTime===0) go(); else v.addEventListener('seeked',go,{once:true});
+}
 /* ---------------- Export ---------------- */
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`}
 function exportPhoto(){
@@ -900,12 +971,14 @@ $('shutter').onclick=()=>{
 };
 $('btn-flip').onclick=()=>{ if(S.recording)return; S.facing=S.facing==='user'?'environment':'user'; resetView(); startCamera(); };
 $('btn-upload').onclick=()=>$('in-photo').click();
+$('prog-cancel').onclick=()=>{ if(S.clipRec&&S.clipRec.state!=='inactive'){ S.clipCancel=true; S.clip.pause(); S.clipRec.stop(); } };
 $('msg-retry').onclick=()=>startCamera();
 $('btn-retake').onclick=()=>{
+  if(S.processing) return;
   S.source=camEl; S.isVideoSrc=true; S.mirror=S.facing==='user'; resetView(); setState('live');
   if(!S.stream||!S.stream.active) startCamera();
 };
-$('btn-save').onclick=save; $('btn-share').onclick=share;
+$('btn-save').onclick=()=>S.processing?0:S.state==='clip'?processClip('save'):save(); $('btn-share').onclick=()=>S.processing?0:S.state==='clip'?processClip('share'):share();
 $('btn-fit').onclick=()=>{S.fit=!S.fit;LS.set('fit',S.fit);$('btn-fit').classList.toggle('on',S.fit);clampPan();S.dirty=true;toast(S.fit?'Mode Pas: seluruh frame kamera':'Mode Penuh: isi layar 9:16')};
 $('btn-timer').onclick=()=>{S.timer=S.timer===0?3:S.timer===3?10:0;const bd=$('timer-badge');bd.style.display=S.timer?'block':'none';bd.textContent=S.timer+'s';$('btn-timer').classList.toggle('on',!!S.timer)};
 
@@ -925,6 +998,7 @@ $('adj-slider').ondblclick=()=>{S.adj[S.adjSel]=0;syncAdjSlider();buildAdjChips(
 
 $('in-photo').onchange=async e=>{
   const file=e.target.files[0]; e.target.value=''; if(!file) return;
+  if(/^video\//.test(file.type)||/\.(mp4|mov|m4v|webm|3gp)$/i.test(file.name)) return openClip(file);
   try{
     const img=await loadImg(URL.createObjectURL(file));
     const max=2560, sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
@@ -975,7 +1049,7 @@ frame.addEventListener('pointermove',e=>{
   if(ptrs.size>=2&&g0.d>0){
     if(S.state==='live'&&S.lens.type==='hw'){ const z=g0.hw*g.d/g0.d; if(!snap._p){snap._p=1;requestAnimationFrame(()=>{snap._p=0;setHwZoom(z)})} return; }
     S.zoom=Math.max(1,Math.min(5,g0.zoom*g.d/g0.d))}
-  if(S.state==='review'||S.zoom>1){S.panX=g0.panX+(g.x-g0.x)/r.width; S.panY=g0.panY+(g.y-g0.y)/r.height}
+  if(S.state==='review'||S.state==='clip'||S.zoom>1){S.panX=g0.panX+(g.x-g0.x)/r.width; S.panY=g0.panY+(g.y-g0.y)/r.height}
   clampPan(); updateZoomChip(); S.dirty=true;
 });
 const up=e=>{
@@ -1098,7 +1172,7 @@ const TUT=[
   {sel:'#lenses',pad:6,t:'🔭 Pilih lensa',d:'<b>1x</b> = lensa utama, paling jernih (default). <b>.5x</b> buat foto ruangan lebih luas, <b>2x/3x</b> buat zoom. Tombol muncul sesuai kamera HP kamu.',need:true},
   {sel:'#frame',pad:-4,t:'🤏 Cubit & geser',d:'Cubit layar buat zoom, <b>tap 2x</b> buat balik normal. Setelah jepret, foto bisa <b>digeser & dicubit</b> buat atur posisi di dalam template.'},
   {sel:'#shutter',pad:8,round:1,t:'📸 Jepret / rekam',d:'Pilih <b>FOTO</b> atau <b>VIDEO</b> di atasnya. Setelah jepret muncul tombol <b>Simpan</b> & <b>Kirim</b>. Kirim ke WhatsApp? Nyalakan <b>HD</b> di WA biar tetap tajam.'},
-  {sel:'#btn-upload',pad:6,t:'🖼️ Dari galeri',d:'Mau pakai foto yang sudah ada? Upload dari galeri, nanti otomatis ditempel template.'},
+  {sel:'#btn-upload',pad:6,t:'🖼️ Galeri / kamera HP',d:'Pilih <b>foto atau video</b> dari galeri, atau <b>ambil foto/rekam video</b> pakai kamera bawaan HP. Template & filter otomatis ditempel, video diproses jadi HD.'},
   {sel:'#btn-flip',pad:6,round:1,t:'🔄 Balik kamera',d:'Ganti kamera depan (selfie) atau belakang.'},
   {sel:'#btn-text',pad:5,round:1,t:'✍️ Tambah teks',d:'Tulis teks dengan font, warna & gaya pilihan. Teks bisa <b>digeser</b> dan <b>dicubit</b> buat ganti ukuran. Tap 2x buat edit.'},
   {sel:'#btn-fit',pad:5,round:1,t:'⛶ Penuh / Pas',d:'<b>Penuh</b>: kamera isi layar 9:16. <b>Pas</b>: seluruh gambar kamera kelihatan, sisanya diisi blur.'},
