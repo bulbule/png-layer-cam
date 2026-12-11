@@ -330,6 +330,7 @@ const TEMPLATES = [
   {id:'malika-open-sabtu', name:'Open · Sabtu', src:'templates/malika-open-sabtu.webp', malika:1},
   {id:'malika-open-ramadhan', name:'Open · Ramadhan', src:'templates/malika-open-ramadhan.webp', malika:1},
   {id:'malika-visiting', name:'Visiting', src:'templates/malika-visiting.webp', malika:1},
+  {id:'malika-live-report', name:'Live Report', src:'templates/malika-live-report.webp', malika:1},
 ];
 const tplCache = {};
 
@@ -1207,7 +1208,7 @@ let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
 const TUT=[
   {t:'👋 Selamat datang di Malika Cam',d:'Kamera khusus CS Malika: foto & video langsung pakai <b>template resmi Malika</b>. Kenalan sebentar ya, kurang dari 1 menit.'},
-  {sel:'#pills',pad:6,t:'🗂️ Template Malika',d:'Pilih <b>We Are Open</b>, <b>Sabtu</b>, <b>Ramadhan</b>, atau <b>Visiting</b>. Hari Sabtu otomatis pindah ke template Sabtu. <b>+ Template PNG</b> buat upload template sendiri, tersimpan di HP.'},
+  {sel:'#pills',pad:6,t:'🗂️ Template Malika',d:'Pilih <b>We Are Open</b>, <b>Sabtu</b>, <b>Ramadhan</b>, <b>Visiting</b>, atau <b>Live Report</b>. Hari Sabtu otomatis pindah ke template Sabtu. <b>+ Template PNG</b> buat upload template sendiri, tersimpan di HP.'},
   {sel:'#lenses',pad:6,t:'🔭 Pilih lensa',d:'<b>1x</b> = lensa utama, paling jernih (default). <b>.5x</b> buat foto ruangan lebih luas, <b>2x/3x</b> buat zoom. Tombol muncul sesuai kamera HP kamu.',need:true},
   {sel:'#frame',pad:-4,t:'🤏 Cubit & geser',d:'Cubit layar buat zoom, <b>tap 2x</b> buat balik normal. Setelah jepret, foto bisa <b>digeser & dicubit</b> buat atur posisi di dalam template.'},
   {sel:'#shutter',pad:8,round:1,t:'📸 Jepret / rekam',d:'Pilih <b>FOTO</b> atau <b>VIDEO</b> di atasnya. Setelah jepret muncul tombol <b>Simpan</b> & <b>Kirim</b>. Kirim ke WhatsApp? Nyalakan <b>HD</b> di WA biar tetap tajam.'},
