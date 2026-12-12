@@ -1,11 +1,12 @@
 // Cache aplikasi supaya kebuka instan & tetap jalan walau sinyal jelek
-const CACHE = 'malika-cam-v11';
+const CACHE = 'malika-cam-v12';
 const FONT_CACHE = 'malika-fonts-v1';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'favicon.ico', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
   'templates/malika-open.webp', 'templates/malika-open-sabtu.webp',
-  'templates/malika-open-ramadhan.webp', 'templates/malika-visiting.webp', 'templates/malika-live-report.webp'
+  'templates/malika-open-ramadhan.webp', 'templates/malika-visiting.webp', 'templates/malika-live-report.webp',
+  'fonts/Cinzel-Regular.woff', 'fonts/Cinzel-Bold.woff', 'fonts/CinzelDecorative-Bold.woff'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
