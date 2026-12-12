@@ -141,6 +141,16 @@
 
   /* teks di stage */
   .selbox{position:absolute;border:1.5px dashed rgba(255,255,255,.95);border-radius:6px;pointer-events:none;z-index:4;display:none;box-shadow:0 0 0 1px rgba(43,89,209,.6)}
+  .lay-btn{position:absolute;left:12px;bottom:11%;z-index:5;width:48px;height:48px;border-radius:50%;display:none;place-items:center;color:#fff;
+    background:rgba(20,33,61,.45);border:1px solid rgba(255,255,255,.4);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .lay-btn.show{display:grid}
+  .lay-panel{position:absolute;left:12px;bottom:calc(11% + 58px);z-index:6;display:none;grid-template-columns:repeat(2,46px);gap:8px;padding:10px;border-radius:22px;
+    background:rgba(20,33,61,.5);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .lay-panel.show{display:grid}
+  .lay-panel button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff}
+  .lay-panel button.on{background:#fff;color:var(--acc)}
+  .shutter .cnt{position:absolute;font-size:15px;font-weight:800;color:#fff;pointer-events:none}
+  .shutter{position:relative}
   .guide{position:absolute;z-index:4;background:#3ec5ff;box-shadow:0 0 4px rgba(62,197,255,.8);display:none;pointer-events:none}
   .guide.gv{left:50%;top:0;bottom:0;width:1.5px;margin-left:-.75px}
   .guide.gh{top:50%;left:0;right:0;height:1.5px;margin-top:-.75px}
@@ -238,6 +248,8 @@
       <div class="guide gv" id="guide-v"></div><div class="guide gh" id="guide-h"></div>
       <div class="txtbar" id="txtbar"><button id="txt-edit">✎ Edit teks</button><button class="danger" id="txt-del">Hapus</button></div>
       <div class="lenses" id="lenses"></div>
+      <button class="lay-btn" id="lay-btn" title="Pilih tata letak"></button>
+      <div class="lay-panel" id="lay-panel"></div>
       <div class="msg" id="msg"><b>Kamera belum aktif</b><span id="msg-t">Izinkan akses kamera, atau upload foto dari galeri.</span>
         <button class="btn primary" id="msg-retry">Coba lagi</button></div>
       <div class="flash" id="flash"></div>
@@ -253,7 +265,7 @@
     <div class="pills" id="pills"></div>
 
     <div id="live-ui">
-      <div class="modes"><button class="mode on" data-mode="foto">FOTO</button><button class="mode" data-mode="video">VIDEO</button></div>
+      <div class="modes"><button class="mode on" data-mode="foto">FOTO</button><button class="mode" data-mode="video">VIDEO</button><button class="mode" data-mode="layout">LAYOUT</button></div>
       <div class="row">
         <button class="side sq" id="btn-upload" title="Upload foto">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
@@ -340,6 +352,7 @@ const TEMPLATES = [
   {id:'malika-open-ramadhan', name:'Open · Ramadhan', src:'templates/malika-open-ramadhan.webp', malika:1},
   {id:'malika-visiting', name:'Visiting', src:'templates/malika-visiting.webp', malika:1},
   {id:'malika-live-report', name:'Live Report', src:'templates/malika-live-report.webp', malika:1},
+  {id:'malika-biru', name:'Malika Biru', src:'templates/malika-biru.webp', malika:1},
 ];
 const tplCache = {};
 
@@ -559,7 +572,9 @@ function loop(){
     if(S.srcW!==S.clip.videoWidth||S.srcH!==S.clip.videoHeight){S.srcW=S.clip.videoWidth;S.srcH=S.clip.videoHeight}
     if(!S.clip.paused||S.dirty){ uploadSrc(S.clip); S.dirty=true; }
   }
-  if(S.state==='live' && S.isVideoSrc && camEl.readyState>=2 && camEl.videoWidth){
+  if(S.state==='live' && LY.on){
+    composeLayout(LY.cv,true); S.srcW=LY.cv.width; S.srcH=LY.cv.height; S.mirror=false; uploadSrc(LY.cv); S.dirty=true;
+  } else if(S.state==='live' && S.isVideoSrc && camEl.readyState>=2 && camEl.videoWidth){
     if(S.srcW!==camEl.videoWidth||S.srcH!==camEl.videoHeight){S.srcW=camEl.videoWidth;S.srcH=camEl.videoHeight}
     uploadSrc(camEl); S.dirty=true;
   }
@@ -569,6 +584,75 @@ function loop(){
   requestAnimationFrame(loop);
 }
 
+
+/* ---------------- Tata letak (kolase foto) ---------------- */
+const LAYOUTS=[
+  {id:'g4', cells:[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.5,.5],[.5,.5,.5,.5]]},
+  {id:'v2', cells:[[0,0,1,.5],[0,.5,1,.5]]},
+  {id:'v3', cells:[[0,0,1,1/3],[0,1/3,1,1/3],[0,2/3,1,1/3]]},
+  {id:'t1b2', cells:[[0,0,1,.5],[0,.5,.5,.5],[.5,.5,.5,.5]]},
+  {id:'g6', cells:[[0,0,.5,1/3],[.5,0,.5,1/3],[0,1/3,.5,1/3],[.5,1/3,.5,1/3],[0,2/3,.5,1/3],[.5,2/3,.5,1/3]]},
+  {id:'h2', cells:[[0,0,.5,1],[.5,0,.5,1]]},
+  {id:'t2b1', cells:[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,1,.5]]},
+];
+const LY={on:false, def:LAYOUTS[0], shots:[], active:0, cv:document.createElement('canvas')};
+LY.cv.width=1080; LY.cv.height=1920;
+function layIcon(L,sz=26){
+  const w=sz*.62,h=sz, r=4;
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" fill="none" stroke="currentColor" stroke-width="2"><g transform="translate(${(sz-w)/2},1)">`+
+    `<rect x="0" y="0" width="${w}" height="${h-2}" rx="${r}"/>`+
+    L.cells.map(c=>`<rect x="${c[0]*w}" y="${c[1]*(h-2)}" width="${c[2]*w}" height="${c[3]*(h-2)}" stroke-width="1.6" fill="none"/>`).join('')+`</g></svg>`;
+}
+function buildLayPanel(){
+  const p=$('lay-panel'); p.innerHTML='';
+  LAYOUTS.forEach(L=>{ const b=document.createElement('button'); b.className=L===LY.def?'on':''; b.innerHTML=layIcon(L);
+    b.onclick=()=>{ setLayout(L); p.classList.remove('show'); }; p.appendChild(b); });
+  $('lay-btn').innerHTML=layIcon(LY.def,28);
+}
+function setLayout(L){ LY.def=L; LY.shots=new Array(L.cells.length).fill(null); LY.active=0; LS.set('layout',L.id); buildLayPanel(); updLayUI(); S.dirty=true; }
+function updLayUI(){
+  const live=LY.on&&S.state==='live';
+  $('lay-btn').classList.toggle('show',live);
+  if(!live) $('lay-panel').classList.remove('show');
+  const sh=$('shutter'); let c=sh.querySelector('.cnt');
+  if(live){ if(!c){c=document.createElement('span');c.className='cnt';sh.appendChild(c)} c.textContent=(LY.shots.filter(Boolean).length)+'/'+LY.def.cells.length; }
+  else if(c) c.remove();
+}
+function drawCover(ctx,src,sw,sh,x,y,w,h,mirror){
+  const sa=sw/sh, ca=w/h; let cw=sw,ch=sh,cx=0,cy=0;
+  if(sa>ca){cw=sh*ca;cx=(sw-cw)/2}else{ch=sw/ca;cy=(sh-ch)/2}
+  ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+  if(mirror){ctx.translate(x+w,y);ctx.scale(-1,1);ctx.drawImage(src,cx,cy,cw,ch,0,0,w,h)}
+  else ctx.drawImage(src,cx,cy,cw,ch,x,y,w,h);
+  ctx.restore();
+}
+function composeLayout(cv,preview){
+  const W=cv.width,H=cv.height,ctx=cv.getContext('2d');
+  ctx.fillStyle='#20263a'; ctx.fillRect(0,0,W,H);
+  LY.def.cells.forEach((c,i)=>{
+    const x=Math.round(c[0]*W),y=Math.round(c[1]*H),w=Math.round((c[0]+c[2])*W)-x,h=Math.round((c[1]+c[3])*H)-y;
+    const sh=LY.shots[i];
+    if(sh) drawCover(ctx,sh.img,sh.w,sh.h,x,y,w,h,sh.mirror);
+    else if(preview && i===LY.active && camEl.videoWidth) drawCover(ctx,camEl,camEl.videoWidth,camEl.videoHeight,x,y,w,h,S.facing==='user');
+    else if(preview){ ctx.fillStyle='#2b3248'; ctx.fillRect(x,y,w,h); ctx.fillStyle='rgba(255,255,255,.35)'; ctx.font=`700 ${Math.min(w,h)*.18}px sans-serif`;
+      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(i+1),x+w/2,y+h/2); }
+    if(preview){ ctx.strokeStyle=i===LY.active&&!sh?'rgba(62,197,255,.95)':'rgba(255,255,255,.7)'; ctx.lineWidth=i===LY.active&&!sh?6:2; ctx.strokeRect(x+1,y+1,w-2,h-2); }
+  });
+}
+function layFill(img,w,h,mirror){
+  LY.shots[LY.active]={img,w,h,mirror};
+  const next=LY.shots.findIndex(x=>!x);
+  if(next<0){ // semua kotak terisi -> hasil akhir HD
+    const out=document.createElement('canvas'); out.width=1440; out.height=2560; composeLayout(out,false);
+    S.source=out; S.isVideoSrc=false; S.mirror=false; S.srcW=out.width; S.srcH=out.height; resetView(); uploadSrc(out); setState('review');
+  } else { LY.active=next; }
+  updLayUI(); S.dirty=true;
+}
+function layTap(fx,fy){
+  const i=LY.def.cells.findIndex(c=>fx>=c[0]&&fx<c[0]+c[2]&&fy>=c[1]&&fy<c[1]+c[3]); if(i<0) return;
+  if(LY.shots[i]){ LY.shots[i]=null; toast('Kotak '+(i+1)+' diulang'); }
+  LY.active=i; updLayUI(); S.dirty=true;
+}
 /* ---------------- Camera ---------------- */
 /* Lensa: pakai zoom optik HP (0.5x/1x/2x/3x) kalau browser dukung, kalau tidak pilih device kamera.
    Default SELALU lensa utama 1x (paling jernih), bukan ultra-wide. */
@@ -849,7 +933,7 @@ function setState(st){
   $('review-ui').style.display = review?'block':'none';
   $('result').style.display = st==='video-review'?'block':'none';
   if(st==='review') showHint('🤏','Geser & cubit foto untuk atur posisi'); else if(st==='clip') showHint('🎞️','Atur posisi & filter, lalu tap Simpan / Kirim'); else if(st==='video-review') showHint('🎬','Video siap dikirim');
-  placeSel(); buildLens(); updSound();
+  placeSel(); buildLens(); updSound(); if(typeof updLayUI==='function') updLayUI();
   if(st!=='clip') stopClip();
   if(st!=='video-review'){ const r=$('result'); r.pause(); if(r.src){URL.revokeObjectURL(r.src); r.removeAttribute('src')} }
   S.dirty=true;
@@ -861,6 +945,12 @@ function resetView(){S.zoom=1;S.panX=0;S.panY=0;updateZoomChip();S.dirty=true}
 function freezeFrame(){
   const c=document.createElement('canvas'); c.width=camEl.videoWidth; c.height=camEl.videoHeight;
   c.getContext('2d').drawImage(camEl,0,0); return c;
+}
+async function layCapture(){
+  if(S.state!=='live'||!camEl.videoWidth) return;
+  await countdown();
+  const f=$('flash'); f.style.opacity=.8; setTimeout(()=>f.style.opacity=0,120);
+  const st=freezeFrame(); layFill(st,st.width,st.height,S.facing==='user');
 }
 async function capture(){
   if(S.state!=='live'||!camEl.videoWidth) return;
@@ -1015,18 +1105,25 @@ document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{
   S.mode=b.dataset.mode; document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('on',x===b));
   $('shutter').classList.toggle('video',S.mode==='video');
   if(S.mode==='video') ensureAudio();
+  const was=LY.on; LY.on=S.mode==='layout';
+  if(LY.on&&!was){ resetView(); if(!LY.shots.length) setLayout(LY.def); $('lay-panel').classList.add('show'); showHint('▦','Pilih tata letak, lalu jepret satu per satu'); }
+  if(!LY.on&&was){ S.mirror=S.facing==='user'; resetView(); }
+  updLayUI(); S.dirty=true;
 });
 $('shutter').onclick=()=>{
   if(S.state==='error') return;
+  if(S.mode==='layout') return layCapture();
   if(S.mode==='foto') capture(); else (S.recording?stopRec():startRec());
 };
 $('btn-flip').onclick=()=>{ if(S.recording)return; S.facing=S.facing==='user'?'environment':'user'; resetView(); startCamera(); };
 $('btn-upload').onclick=()=>$('in-photo').click();
+$('lay-btn').onclick=()=>$('lay-panel').classList.toggle('show');
 $('btn-sound').onclick=()=>{ const el=soundEl(); if(!el) return; S.soundOn=el.muted; applySound(); };
 $('prog-cancel').onclick=()=>{ if(S.clipRec&&S.clipRec.state!=='inactive'){ S.clipCancel=true; S.clip.pause(); S.clipRec.stop(); } };
 $('msg-retry').onclick=()=>startCamera();
 $('btn-retake').onclick=()=>{
   if(S.processing) return;
+  if(LY.on){ LY.shots=new Array(LY.def.cells.length).fill(null); LY.active=0; }
   S.source=camEl; S.isVideoSrc=true; S.mirror=S.facing==='user'; resetView(); setState('live');
   if(!S.stream||!S.stream.active) startCamera();
 };
@@ -1050,7 +1147,17 @@ $('adj-slider').ondblclick=()=>{S.adj[S.adjSel]=0;syncAdjSlider();buildAdjChips(
 
 $('in-photo').onchange=async e=>{
   const file=e.target.files[0]; e.target.value=''; if(!file) return;
-  if(/^video\//.test(file.type)||/\.(mp4|mov|m4v|webm|3gp)$/i.test(file.name)) return openClip(file);
+  const isVid=/^video\//.test(file.type)||/\.(mp4|mov|m4v|webm|3gp)$/i.test(file.name);
+  if(LY.on&&S.state==='live'){
+    if(isVid){ toast('Tata letak khusus foto'); return; }
+    showLoading('Membuka foto…');
+    try{ const img=await loadImg(URL.createObjectURL(file)); const max=2000, sc=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+      const c=document.createElement('canvas'); c.width=Math.round(img.naturalWidth*sc); c.height=Math.round(img.naturalHeight*sc);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(img.src); hideLoading(); layFill(c,c.width,c.height,false);
+    }catch(err){ hideLoading(); toast('Foto gagal dibuka'); }
+    return;
+  }
+  if(isVid) return openClip(file);
   showLoading('Membuka foto…');
   try{
     const img=await loadImg(URL.createObjectURL(file));
@@ -1108,6 +1215,7 @@ frame.addEventListener('pointermove',e=>{
     if(ptrs.size>=2&&g0.d>0) t.size=Math.max(20,Math.min(320,g0.ts*g.d/g0.d));
     redrawOverlay(); return;
   }
+  if(LY.on&&S.state==='live'&&S.lens.type!=='hw') return;
   if(ptrs.size>=2&&g0.d>0){
     if(S.state==='live'&&S.lens.type==='hw'){ const z=g0.hw*g.d/g0.d; if(!snap._p){snap._p=1;requestAnimationFrame(()=>{snap._p=0;setHwZoom(z)})} return; }
     S.zoom=Math.max(1,Math.min(5,g0.zoom*g.d/g0.d))}
@@ -1118,6 +1226,7 @@ frame.addEventListener('pointermove',e=>{
 const up=e=>{
   if(!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); if(!ptrs.size) setGuides(false,false);
   if(ptrs.size){ g0=snap(); return; }
+  if(!moved && !downText && LY.on && S.state==='live'){ const r=frame.getBoundingClientRect(), pt=e; layTap((pt.clientX-r.left)/r.width,(pt.clientY-r.top)/r.height); }
   if(!moved){ if(downText){ if(downText._wasSel) openTextEditor(downText); } else if(S.selText){ S.selText=null; placeSel(); } }
   S.texts.forEach(t=>t._wasSel=(t===S.selText)); downText=null;
 };
@@ -1217,6 +1326,7 @@ document.addEventListener('visibilitychange',()=>{
 $('btn-fit').classList.toggle('on',S.fit);
 $('filter-int').value=S.filterInt; $('filter-int-v').textContent=S.filterInt;
 if(S.filter==='custom') S.filter='none';
+{ const L=LAYOUTS.find(x=>x.id===LS.get('layout','g4')); if(L) LY.def=L; } buildLayPanel();
 startCamera();
 uploadLut(); buildFilterChips(); buildAdjChips(); syncAdjSlider(); buildPresetChips();
 requestAnimationFrame(loop);
@@ -1231,10 +1341,11 @@ let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
 const TUT=[
   {t:'👋 Selamat datang di Malika Cam',d:'Kamera khusus CS Malika: foto & video langsung pakai <b>template resmi Malika</b>. Kenalan sebentar ya, kurang dari 1 menit.'},
-  {sel:'#pills',pad:6,t:'🗂️ Template Malika',d:'Pilih <b>We Are Open</b>, <b>Sabtu</b>, <b>Ramadhan</b>, <b>Visiting</b>, atau <b>Live Report</b>. Hari Sabtu otomatis pindah ke template Sabtu. <b>+ Template PNG</b> buat upload template sendiri, tersimpan di HP.'},
+  {sel:'#pills',pad:6,t:'🗂️ Template Malika',d:'Pilih <b>We Are Open</b>, <b>Sabtu</b>, <b>Ramadhan</b>, <b>Visiting</b>, <b>Live Report</b>, atau <b>Malika Biru</b>. Hari Sabtu otomatis pindah ke template Sabtu. <b>+ Template PNG</b> buat upload template sendiri, tersimpan di HP.'},
   {sel:'#lenses',pad:6,t:'🔭 Pilih lensa',d:'<b>1x</b> = lensa utama, paling jernih (default). <b>.5x</b> buat foto ruangan lebih luas, <b>2x/3x</b> buat zoom. Tombol muncul sesuai kamera HP kamu.',need:true},
   {sel:'#frame',pad:-4,t:'🤏 Cubit & geser',d:'Cubit layar buat zoom, <b>tap 2x</b> buat balik normal. Setelah jepret, foto bisa <b>digeser & dicubit</b> buat atur posisi di dalam template.'},
   {sel:'#shutter',pad:8,round:1,t:'📸 Jepret / rekam',d:'Pilih <b>FOTO</b> atau <b>VIDEO</b> di atasnya. Setelah jepret muncul tombol <b>Simpan</b> & <b>Kirim</b>. Kirim ke WhatsApp? Nyalakan <b>HD</b> di WA biar tetap tajam.'},
+  {sel:'.modes',pad:4,t:'▦ Tata letak',d:'Pilih <b>LAYOUT</b> buat kolase foto: 2, 3, 4 atau 6 kotak. Jepret satu per satu (atau isi dari galeri), tap kotak buat ulang. Template ikut nempel di hasil akhir.'},
   {sel:'#btn-upload',pad:6,t:'🖼️ Galeri / kamera HP',d:'Pilih <b>foto atau video</b> dari galeri, template & filter otomatis ditempel. Mau rekam baru? Pakai mode <b>VIDEO</b> di app ini, hasilnya paling jernih (HD, lensa 1x).'},
   {sel:'#btn-flip',pad:6,round:1,t:'🔄 Balik kamera',d:'Ganti kamera depan (selfie) atau belakang.'},
   {sel:'#btn-text',pad:5,round:1,t:'✍️ Tambah teks',d:'Tulis teks dengan font, warna & gaya pilihan. Teks bisa <b>digeser</b> dan <b>dicubit</b> buat ganti ukuran. Tap 2x buat edit.'},
