@@ -6,7 +6,7 @@
 // "setengah: true" = gambar tampil dua kolom.
 
 // URL Web App dari Google Apps Script (lihat Code.gs). Kosong = belum bisa kirim ke Gmail.
-const URL_KIRIM = "";
+const URL_KIRIM = "https://script.google.com/macros/s/AKfycbzgJveKBV2nkd9vtiXxqhAenMepFIAUCHft4-1Q9DZodDJ9HmkYQ_j7lMdauGPA1r7e/exec";
 
 const ITEMS = [
   {
