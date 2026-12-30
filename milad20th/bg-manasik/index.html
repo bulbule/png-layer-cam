@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>BG Manasik Milad 20th</title>
-<meta name="claude:search" content="Pemutar video background layar penuh untuk Bimbingan Manasik Umroh Spesial Milad 20th Malika. Video satu menit diputar berulang tanpa suara, klik dua kali untuk layar penuh, untuk ditampilkan ke videotron dari laptop. Latar biru dengan Ka'bah, globe dan logo 20.">
+<meta name="claude:search" content="Pemutar video background layar penuh untuk Bimbingan Manasik Umroh Spesial Milad 20th Malika. Dua video, masing-masing diputar berulang tanpa suara; panah kanan/kiri untuk pindah video, klik dua kali untuk layar penuh, untuk ditampilkan ke videotron dari laptop. Latar biru dengan Ka'bah, globe dan logo 20.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box}
@@ -11,8 +11,9 @@ html,body{margin:0;height:100%;overflow:hidden}
 body{background:#020a3a;color:#fff;color-scheme:dark;font:17px/1.5 system-ui,"Segoe UI",sans-serif}
 #stage{position:fixed;inset:0;user-select:none;-webkit-user-select:none;background:#020a3a}
 #stage.idle{cursor:none}
-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
-#load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:#020a3a}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;opacity:0;z-index:0;transition:opacity .4s linear}
+video.on{opacity:1;z-index:1}
+#load{z-index:2;position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:#020a3a}
 #load[hidden]{display:none}
 #load b{font-size:32px;line-height:1.1;font-weight:600}
 #bar{width:min(420px,76vw);height:8px;border-radius:8px;background:#ffffff2e;overflow:hidden}
@@ -21,17 +22,31 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;displa
 </head>
 <body>
 <div id="stage">
-  <video id="v" muted loop playsinline disablepictureinpicture></video>
-  <div id="load"><b>Menyiapkan video</b><div id="bar"><div id="fill"></div></div><span id="msg">Mulai mengunduh…</span><span>Klik dua kali untuk layar penuh</span></div>
+  <video id="v0" class="on" muted loop playsinline preload="auto" disablepictureinpicture></video>
+  <video id="v1" muted loop playsinline preload="auto" disablepictureinpicture></video>
+  <div id="load"><b>Menyiapkan video</b><div id="bar"><div id="fill"></div></div><span id="msg">Mulai mengunduh…</span><span>Klik dua kali di tengah untuk layar penuh<br>Panah kanan / kiri untuk pindah video</span></div>
 </div>
 <script>
 {
-const $=i=>document.getElementById(i),v=$('v'),st=$('stage'),SRC='bg-manasik.mp4',TOTAL=30046613;
+const $=i=>document.getElementById(i),st=$('stage'),vs=[$('v0'),$('v1')];
+// Urutan video. size = ukuran file dalam byte, untuk persen loading.
+const LIST=[{src:'bg-manasik.mp4',size:30046613},{src:'video-20th.mp4',size:24085678}],TOTAL=LIST.reduce((a,x)=>a+x.size,0);
+let cur=0,ready=false;
 let timer,lock;
 const full=()=>document.fullscreenElement||document.webkitFullscreenElement;
 function wake(){st.classList.remove('idle');clearTimeout(timer);timer=setTimeout(()=>st.classList.add('idle'),800)}
 async function awake(){try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}catch(e){}}
-function play(){const p=v.play();if(p)p.catch(()=>{})}
+function play(){const p=vs[cur].play();if(p)p.catch(()=>{})}
+// Pindah video hanya lewat perintah (panah / klik tepi layar). Tidak pernah otomatis.
+function go(d){
+  const n=cur+d;if(!ready||n<0||n>=vs.length)return;
+  const old=vs[cur],nw=vs[n];cur=n;
+  nw.currentTime=0;play();awake();
+  const show=()=>{if(vs[cur]!==nw)return;vs.forEach(x=>x.classList.toggle('on',x===nw));
+    setTimeout(()=>{if(vs[cur]!==old){old.pause();old.currentTime=0}},500)};
+  if(nw.requestVideoFrameCallback)nw.requestVideoFrameCallback(show);else nw.addEventListener('playing',show,{once:true});
+}
+const side=e=>e.clientX>innerWidth*.8?1:e.clientX<innerWidth*.2?-1:0;
 async function toggle(){
   play();awake();
   try{
@@ -39,29 +54,36 @@ async function toggle(){
     else await (st.requestFullscreen||st.webkitRequestFullscreen).call(st);
   }catch(e){}
 }
-function start(src){
-  v.src=src;v.muted=true;
-  v.addEventListener('playing',()=>{$('load').hidden=true;wake()},{once:true});
-  v.addEventListener('loadeddata',()=>{$('load').hidden=true;play();awake()},{once:true});
-  v.load();
+function start(urls){
+  vs.forEach((v,i)=>{v.muted=true;v.src=urls[i]});
+  const v=vs[0];
+  v.addEventListener('loadeddata',()=>{$('load').hidden=true;ready=true;play();awake();wake()},{once:true});
+  vs.forEach(x=>x.load());
 }
-v.addEventListener('error',()=>{$('load').hidden=false;$('msg').textContent='Video gagal diputar. Muat ulang halaman ini, atau buka di Chrome.'});
-st.addEventListener('click',()=>{if(v.paused)play();wake()});
-st.addEventListener('dblclick',e=>{e.preventDefault();toggle()});
+vs.forEach((v,i)=>v.addEventListener('error',()=>{if(i!==cur)return;$('load').hidden=false;$('msg').textContent='Video gagal diputar. Muat ulang halaman ini, atau buka di Chrome.'}));
+st.addEventListener('click',e=>{const d=side(e);if(d&&e.detail<2)go(d);else if(ready&&vs[cur].paused)play();wake()});
+st.addEventListener('dblclick',e=>{e.preventDefault();if(!side(e))toggle()});
 st.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();toggle()}});
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();if(!e.repeat)go(1);return}
+  if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();if(!e.repeat)go(-1);return}
+  if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();toggle()}});
 addEventListener('mousemove',wake);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){play();awake()}});
 // Unduh penuh dulu, supaya tetap jalan mulus walau internet putus di tengah acara
 (async()=>{
   try{
-    const r=await fetch(SRC);if(!r.ok||!r.body)throw 0;
-    const rd=r.body.getReader(),parts=[];let n=0;
-    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;
-      const p=Math.min(100,Math.round(n/TOTAL*100));$('fill').style.width=p+'%';$('msg').textContent=p+'% dari '+Math.round(TOTAL/1e6)+' MB'}
-    if(n<TOTAL)throw 0;
-    start(URL.createObjectURL(new Blob(parts,{type:'video/mp4'})));
-  }catch(e){start(SRC)}
+    let n=0;const urls=[];
+    for(const it of LIST){
+      const r=await fetch(it.src);if(!r.ok||!r.body)throw 0;
+      const rd=r.body.getReader(),parts=[];let m=0;
+      for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;m+=value.length;
+        const p=Math.min(100,Math.round(n/TOTAL*100));$('fill').style.width=p+'%';$('msg').textContent=p+'% dari '+Math.round(TOTAL/1e6)+' MB'}
+      if(m<it.size)throw 0;
+      urls.push(URL.createObjectURL(new Blob(parts,{type:'video/mp4'})));
+    }
+    start(urls);
+  }catch(e){start(LIST.map(x=>x.src))}
 })();
 }
 </script>
