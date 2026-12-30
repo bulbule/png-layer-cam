@@ -13,7 +13,7 @@ const ITEMS = [
     id: "videotron", versi: 1, judul: "Background Videotron", kategori: "D' Prima Hotel Tangerang",
     media: [
       { src: "media/videotron-background.jpg", label: "Desain background" },
-      { tipe: "video", src: "media/videotron-d-prima.mp4", sampul: "media/videotron-d-prima.jpg", label: "Video mockup di lokasi" }
+      { tipe: "video", src: "media/videotron-d-prima.mp4", sampul: "media/videotron-sampul.jpg", label: "Video mockup di lokasi" }
     ]
   },
   {
