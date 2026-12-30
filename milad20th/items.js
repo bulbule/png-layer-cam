@@ -10,8 +10,11 @@ const URL_KIRIM = "";
 
 const ITEMS = [
   {
-    id: "videotron", versi: 1, judul: "Background Videotron", kategori: "Video mockup D Prima",
-    media: [{ tipe: "video", src: "media/videotron-d-prima.mp4", sampul: "media/videotron-d-prima.jpg" }]
+    id: "videotron", versi: 1, judul: "Background Videotron", kategori: "D' Prima Hotel Tangerang",
+    media: [
+      { src: "media/videotron-background.jpg", label: "Desain background" },
+      { tipe: "video", src: "media/videotron-d-prima.mp4", sampul: "media/videotron-d-prima.jpg", label: "Video mockup di lokasi" }
+    ]
   },
   {
     id: "roll-banner", versi: 1, judul: "Roll Banner", kategori: "Ada 2 desain",
@@ -43,7 +46,7 @@ const ITEMS = [
   {
     id: "spanduk-rombongan", versi: 1, judul: "Spanduk Rombongan", kategori: "1 x 5 m",
     media: [
-      { src: "media/spanduk-rombongan.jpg", label: "Desain" },
+      { src: "media/spanduk-rombongan-2.jpg", label: "Desain" },
       { src: "media/spanduk-rombongan-mockup.jpg", label: "Mockup" }
     ]
   },
